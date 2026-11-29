@@ -15,3 +15,5 @@ function check(error:{code?:string;message?:string}|null){
 }
 export async function loadCustomerProfile():Promise<SavedCustomerProfile>{const {data,error}=await db.rpc('sanaa_customer_profile_get');check(error);if(!data?.draft)throw new Error('تعذّر تحميل معلومات الحساب.');return data as SavedCustomerProfile;}
 export async function saveCustomerProfile(draft:CustomerProfileDraft):Promise<SavedCustomerProfile>{const result=customerProfileSchema.safeParse(draft);if(!result.success)throw new Error('راجع معلومات الحساب والعنوان قبل الحفظ.');const {data,error}=await db.rpc('sanaa_customer_profile_save',{payload:result.data});check(error);if(!data?.draft)throw new Error('تعذّر تأكيد حفظ معلومات الحساب. حدّث الصفحة للتحقق.');return data as SavedCustomerProfile;}
+
+export async function saveCustomerContact(payload:{displayName:string;phone:string}):Promise<SavedCustomerProfile>{const {data,error}=await db.rpc('sanaa_customer_contact_save',{payload});check(error);if(!data?.draft)throw new Error('تعذّر تأكيد حفظ معلومات الحساب. حدّث الصفحة للتحقق.');return data as SavedCustomerProfile;}
