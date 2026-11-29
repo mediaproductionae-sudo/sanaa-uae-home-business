@@ -52,7 +52,7 @@ export function SellerPersonalProfile({accountId}:{accountId:string}){
      {textField('bankHolder','اسم صاحب الحساب البنكي',false,{maxLength:120})}{textField('bankName','اسم البنك',true,{maxLength:120})}{textField('iban','رقم IBAN',true,{dir:'ltr',placeholder:'AE…',maxLength:40,autoComplete:'off'})}{attachment('bank','شهادة الحساب البنكي — عند الحاجة')}
     </div></fieldset>
     <fieldset className="profile-section"><legend><ReceiptText size={22} aria-hidden="true"/>{t('ضريبة القيمة المضافة')}</legend><div className="profile-grid"><label htmlFor="seller-vat">{t('التسجيل في ضريبة القيمة المضافة')}<select id="seller-vat" value={draft.vatRegistered?'yes':'no'} onChange={e=>change('vatRegistered',e.target.value==='yes')}><option value="no">{t('لا')}</option><option value="yes">{t('نعم')}</option></select></label>{draft.vatRegistered&&textField('trn','الرقم الضريبي TRN',true,{dir:'ltr',inputMode:'numeric',maxLength:15})}</div></fieldset>
-    <p className="profile-privacy">{t('بياناتك البنكية ومرفقاتك خاصة بحسابك ولا تظهر للمتعاملين أو للبائعين الآخرين.')}</p>
+    <p className="profile-privacy">{t('بياناتك البنكية ومرفقاتك خاصة بحسابك ولا تظهر للمشترين أو للبائعين الآخرين.')}</p>
     <div className="profile-actions"><button className="primary" type="submit">{t(busy?'جارٍ الحفظ…':'حفظ وإكمال الملف')}</button><button className="join" type="button" onClick={()=>void save(false)}>{t('حفظ البيانات كمسودة')}</button></div>
    </fieldset>
   </form>

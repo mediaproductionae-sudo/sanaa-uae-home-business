@@ -6,7 +6,7 @@ export class ComplaintError extends Error{}
 function check(error:{code?:string;message?:string}|null,reading=false){
  if(!error)return;
  if(['PGRST202','42P01','42883'].includes(error.code||''))throw new ComplaintError('يلزم تفعيل خدمة الشكاوى على الخادم قبل الإرسال.');
- if(/confirmed_customer_required/.test(error.message||''))throw new ComplaintError('يلزم حساب متعامل نشط وبريد مؤكد لتقديم شكوى.');
+ if(/confirmed_customer_required/.test(error.message||''))throw new ComplaintError('يلزم حساب مشتري نشط وبريد مؤكد لتقديم شكوى.');
  if(/store_unavailable/.test(error.message||''))throw new ComplaintError('المتجر غير متاح لاستقبال شكوى حالياً.');
  if(/rate_limited/.test(error.message||''))throw new ComplaintError('تم إرسال عدة شكاوى خلال وقت قصير. حاول بعد دقيقة.');
  if(/idempotency_mismatch/.test(error.message||''))throw new ComplaintError('تغيّرت بيانات الطلب. حدّث قائمة الشكاوى قبل المحاولة مجدداً.');
