@@ -17,7 +17,7 @@ export function AppLinks(){
  const {t:_t}=useLanguage();const path=usePathname();const {state,account}=useDemo();
  const currentPath=path.replace(/\/$/,'');const customer=!!account&&state.user?.role==='buyer';
  const sellerProfile=currentPath==='/profile'&&!!account&&state.user?.role==='seller';
- const customerProfile=currentPath==='/profile'&&customer;const customerCatalog=['/products','/stores','/categories'].includes(currentPath)&&customer;
+ const customerProfile=currentPath==='/profile'&&customer;const customerCatalog=['/products','/stores','/categories','/orders'].includes(currentPath)&&customer;
  const visiblePaths=sellerProfile?['/','/profile/','/seller/dashboard/']:customerProfile?['/','/profile/','/orders/','/complaints/']:customerCatalog?['/','/stores/','/products/','/categories/','/profile/','/orders/','/complaints/']:null;
  const links=linksFor(account?state.user:null).filter(([href])=>!visiblePaths||visiblePaths.includes(href));
  return <nav className="app-links" aria-label={_t("روابط المنصة")}>{links.map(([href,title])=><Link key={href} href={href} aria-current={currentPath===href.replace(/\/$/,'')?'page':undefined}>{_t((customerProfile||customerCatalog)&&href==='/complaints/'?'تقديم شكوى':title)}</Link>)}{!sellerProfile&&!customerProfile&&!customerCatalog&&<DeliveryNavLinks/>}</nav>
