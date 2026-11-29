@@ -17,10 +17,10 @@ export function AppLinks(){
  const {t:_t}=useLanguage();const path=usePathname();const {state,account}=useDemo();
  const currentPath=path.replace(/\/$/,'');const customer=!!account&&state.user?.role==='buyer';
  const sellerProfile=currentPath==='/profile'&&!!account&&state.user?.role==='seller';
- const customerProfile=currentPath==='/profile'&&customer;const customerProducts=currentPath==='/products'&&customer;
- const visiblePaths=sellerProfile?['/','/profile/','/seller/dashboard/']:customerProfile?['/','/profile/','/orders/','/complaints/']:customerProducts?['/','/stores/','/products/','/categories/','/profile/','/orders/','/complaints/']:null;
+ const customerProfile=currentPath==='/profile'&&customer;const customerCatalog=['/products','/stores'].includes(currentPath)&&customer;
+ const visiblePaths=sellerProfile?['/','/profile/','/seller/dashboard/']:customerProfile?['/','/profile/','/orders/','/complaints/']:customerCatalog?['/','/stores/','/products/','/categories/','/profile/','/orders/','/complaints/']:null;
  const links=linksFor(account?state.user:null).filter(([href])=>!visiblePaths||visiblePaths.includes(href));
- return <nav className="app-links" aria-label={_t("روابط المنصة")}>{links.map(([href,title])=><Link key={href} href={href} aria-current={currentPath===href.replace(/\/$/,'')?'page':undefined}>{_t((customerProfile||customerProducts)&&href==='/complaints/'?'تقديم شكوى':title)}</Link>)}{!sellerProfile&&!customerProfile&&!customerProducts&&<DeliveryNavLinks/>}</nav>
+ return <nav className="app-links" aria-label={_t("روابط المنصة")}>{links.map(([href,title])=><Link key={href} href={href} aria-current={currentPath===href.replace(/\/$/,'')?'page':undefined}>{_t((customerProfile||customerCatalog)&&href==='/complaints/'?'تقديم شكوى':title)}</Link>)}{!sellerProfile&&!customerProfile&&!customerCatalog&&<DeliveryNavLinks/>}</nav>
 }
 function BrandLogo(){return <svg className="brand-logo" viewBox="105 46 668 501" role="img" aria-label="رزقنا | REZQNA UAE"><image href="/images/rezqna-logo.svg" width="877.56" height="592.2"/></svg>}
 export function SiteHeader(){const {t:_t,language}=useLanguage();const [menu,setMenu]=useState(false);const menuRef=useRef<HTMLButtonElement>(null);const {state,account}=useDemo();const router=useRouter();const cartCount=state.cart.reduce((total,line)=>total+line.quantity,0);return <> <a className="skip" href="#main">{_t("انتقل إلى المحتوى")}</a>
