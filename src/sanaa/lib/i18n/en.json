@@ -941,5 +941,6 @@
   "تعذّر تحميل معلومات الحساب.": "Unable to load account information.",
   "تعذّر تأكيد حفظ معلومات الحساب. حدّث الصفحة للتحقق.": "Unable to confirm that your account information was saved. Refresh to check.",
   "جارٍ تحميل معلومات الحساب…": "Loading account information…",
-  "تم حفظ معلومات الحساب والعنوان.": "Your account and address details have been saved."
+  "تم حفظ معلومات الحساب والعنوان.": "Your account and address details have been saved.",
+  "الاسم الكامل": "Full name"
 }
