@@ -962,5 +962,16 @@
   "أكمل تأكيد البريد والهاتف أولاً.": "Verify your email and phone first.",
   "تعذّر تحميل عناوين التوصيل.": "Unable to load delivery addresses.",
   "تم حفظ معلومات الحساب.": "Account information saved.",
-  "راجع معلومات الحساب قبل الحفظ.": "Check your account information before saving."
+  "راجع معلومات الحساب قبل الحفظ.": "Check your account information before saving.",
+  "حذف الحساب": "Delete account",
+  "هل أنت متأكد من عملية حذف الحساب؟": "Are you sure you want to delete your account?",
+  "حذف الحساب نهائياً": "Permanently delete account",
+  "جارٍ حذف الحساب…": "Deleting account…",
+  "سيُحذف حسابك نهائياً ولن تتمكن من استعادته. قد تمنع الطلبات أو السجلات المرتبطة إتمام الحذف وتحتاج مراجعة الدعم.": "Your account will be permanently deleted and cannot be restored. Linked orders or records may prevent deletion and require support review.",
+  "يلزم تفعيل حذف الحساب على الخادم.": "Account deletion must be enabled on the server.",
+  "حسابك مرتبط بطلبات أو شكاوى أو تقييمات. تواصل مع الدعم لمعالجة حذف الحساب مع حفظ السجلات المطلوبة.": "Your account has linked orders, complaints or reviews. Contact support to arrange account deletion while retaining required records.",
+  "هذا الحساب مرتبط بصلاحيات أخرى. تواصل مع الدعم لحذفه.": "This account has additional roles. Contact support to delete it.",
+  "توجد بيانات مرتبطة بالحساب تحتاج مراجعة الدعم قبل الحذف. لم يتم حذف الحساب.": "Linked account data needs support review before deletion. The account has not been deleted.",
+  "تعذّر تأكيد حذف الحساب. حدّث الصفحة للتحقق قبل المحاولة مجدداً.": "Unable to confirm account deletion. Refresh to check before trying again.",
+  "تعذّر تأكيد نتيجة حذف الحساب. حدّث الصفحة للتحقق أو تواصل مع الدعم.": "Unable to confirm the result of account deletion. Refresh to check or contact support."
 }
