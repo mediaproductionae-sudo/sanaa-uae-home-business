@@ -973,5 +973,8 @@
   "هذا الحساب مرتبط بصلاحيات أخرى. تواصل مع الدعم لحذفه.": "This account has additional roles. Contact support to delete it.",
   "توجد بيانات مرتبطة بالحساب تحتاج مراجعة الدعم قبل الحذف. لم يتم حذف الحساب.": "Linked account data needs support review before deletion. The account has not been deleted.",
   "تعذّر تأكيد حذف الحساب. حدّث الصفحة للتحقق قبل المحاولة مجدداً.": "Unable to confirm account deletion. Refresh to check before trying again.",
-  "تعذّر تأكيد نتيجة حذف الحساب. حدّث الصفحة للتحقق أو تواصل مع الدعم.": "Unable to confirm the result of account deletion. Refresh to check or contact support."
+  "تعذّر تأكيد نتيجة حذف الحساب. حدّث الصفحة للتحقق أو تواصل مع الدعم.": "Unable to confirm the result of account deletion. Refresh to check or contact support.",
+  "حسابك مرتبط بمتاجر. تواصل مع الدعم لمعالجة حذف الحساب دون فقد السجلات المرتبطة.": "Your account has linked stores. Contact support to arrange account deletion without losing related records.",
+  "لا يمكن حذف هذا الحساب من واجهة البائع. تواصل مع الدعم.": "This account cannot be deleted from the seller interface. Contact support.",
+  "سيُحذف حساب البائع نهائياً، بما فيه حساب المشتري إن وجد. الحسابات المرتبطة بمتاجر أو ملفات أو سجلات تتطلب مراجعة الدعم قبل الحذف.": "The seller account, including any buyer role, will be permanently deleted. Accounts linked to stores, files or records require support review before deletion."
 }
