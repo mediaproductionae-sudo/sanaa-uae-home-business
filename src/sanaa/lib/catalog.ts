@@ -12,15 +12,19 @@ const leadId = (code: string) => Number(String(code).split("-")[0]) || 0;
 
 /** Published catalog from the database, mapped to the shapes the Sanaa UI already uses. */
 export async function fetchCatalog() {
-  const [s, p] = await Promise.all([
+  const [s, p, reviews] = await Promise.all([
     supabase.from("stores").select("id,slug,name_ar,description,emirate,area_code,status,license_status,hours,phone:contact->>phone,categories(name_ar)"),
     supabase.from("products").select("id,sku,name_ar,description,kind,status,price_minor,inventory_quantity,stores(slug,name_ar,emirate),categories(name_ar)"),
+    supabase.from("store_reviews").select("store_id,score",{count:"exact"}).eq("visible",true),
   ]);
   if (s.error) throw s.error;
   if (p.error) throw p.error;
   const stores = (s.data ?? []).map((r: any) => {
     const hours = (r.hours ?? {}) as { open?: string; close?: string };
+    const scores=(reviews.error?[]:reviews.data??[]).filter(v=>v.store_id===r.id&&Number.isInteger(v.score)&&v.score>=1&&v.score<=5);
     return {
+      ratingUnavailable:!!reviews.error||(typeof reviews.count==='number'&&reviews.count>(reviews.data?.length||0)),
+      rating:scores.length?scores.reduce((sum,v)=>sum+v.score,0)/scores.length:undefined,reviewCount:scores.length,
       id: numId(r.slug), dbId: r.id, name: r.name_ar, description: r.description,
       emirate: emirateLabels[r.emirate] ?? r.emirate, area: r.area_code,
       category: r.categories?.name_ar ?? "", activity: r.categories?.name_ar ?? "",

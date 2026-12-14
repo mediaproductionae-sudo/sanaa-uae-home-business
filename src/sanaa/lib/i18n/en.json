@@ -980,5 +980,16 @@
   "رقم الهاتف": "Phone number",
   "أدخل رقم هاتف إماراتياً صحيحاً، مثل 0501234567 أو +971501234567.": "Enter a valid UAE phone number, such as 0501234567 or +971501234567.",
   "يلزم تفعيل حفظ رقم هاتف المتجر على الخادم.": "Store phone saving must be enabled on the server.",
-  "تحقق من الاسم والوصف والمنطقة والتصنيف والأوقات والأيام.": "Check the name, description, area, category, opening hours and working days."
+  "تحقق من الاسم والوصف والمنطقة والتصنيف والأوقات والأيام.": "Check the name, description, area, category, opening hours and working days.",
+  "معلومات المتجر": "Store information",
+  "منتجات المتجر": "Store products",
+  "لا توجد تقييمات بعد": "No reviews yet",
+  "ابحث في قائمة المتجر": "Search this store’s products",
+  "ابحث في القائمة": "Search the menu",
+  "لا توجد منتجات مطابقة لبحثك في هذا المتجر.": "No products match your search in this store.",
+  "لم يضف المتجر منتجات بعد.": "This store has not added any products yet.",
+  "مسح البحث": "Clear search",
+  "الكمية غير متاحة": "Quantity unavailable",
+  "غير متوفر حالياً": "Currently unavailable",
+  "التقييم غير متاح حالياً": "Rating currently unavailable"
 }
