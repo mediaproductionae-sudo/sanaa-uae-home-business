@@ -1,3 +1,4 @@
+import {imageUrls} from '@/catalog-media/api';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {normalizeUaePhone,uaePhoneError} from '@/account/uae-phone';
 import { supabase } from "@/integrations/supabase/client";
@@ -12,13 +13,16 @@ const leadId = (code: string) => Number(String(code).split("-")[0]) || 0;
 
 /** Published catalog from the database, mapped to the shapes the Sanaa UI already uses. */
 export async function fetchCatalog() {
-  const [s, p, reviews] = await Promise.all([
-    supabase.from("stores").select("id,slug,name_ar,description,emirate,area_code,status,license_status,hours,phone:contact->>phone,categories(name_ar)"),
-    supabase.from("products").select("id,sku,name_ar,description,kind,status,price_minor,inventory_quantity,stores(slug,name_ar,emirate),categories(name_ar)"),
+  const [s, p, reviews, images] = await Promise.all([
+    supabase.from("stores").select("id,slug,name_ar,description,emirate,area_code,status,license_status,hours,original_language,store_translations(language,name,description,approved),logo_path,cover_path,activity:contact->>activity,phone:contact->>phone,categories(name_ar)"),
+    supabase.from("products").select("id,sku,name_ar,description,kind,status,price_minor,inventory_quantity,original_language,product_translations(language,name,description,approved),stores(slug,name_ar,emirate),categories(name_ar)"),
     supabase.from("store_reviews").select("store_id,score",{count:"exact"}).eq("visible",true),
+    supabase.from("product_images").select("product_id,object_path,sort_order,created_at").order("sort_order").order("created_at",{ascending:false}),
   ]);
   if (s.error) throw s.error;
   if (p.error) throw p.error;
+  if(images.error)throw images.error;
+  const urls=await imageUrls([...(s.data??[]).flatMap((r:any)=>[r.logo_path,r.cover_path]),...(images.data??[]).map(r=>r.object_path)].filter(Boolean));
   const stores = (s.data ?? []).map((r: any) => {
     const hours = (r.hours ?? {}) as { open?: string; close?: string };
     const scores=(reviews.error?[]:reviews.data??[]).filter(v=>v.store_id===r.id&&Number.isInteger(v.score)&&v.score>=1&&v.score<=5);
@@ -27,7 +31,8 @@ export async function fetchCatalog() {
       rating:scores.length?scores.reduce((sum,v)=>sum+v.score,0)/scores.length:undefined,reviewCount:scores.length,
       id: numId(r.slug), dbId: r.id, name: r.name_ar, description: r.description,
       emirate: emirateLabels[r.emirate] ?? r.emirate, area: r.area_code,
-      category: r.categories?.name_ar ?? "", activity: r.categories?.name_ar ?? "",
+      category: r.categories?.name_ar ?? "", activity: r.activity||r.categories?.name_ar||"",originalLanguage:r.original_language||'ar',translations:Object.fromEntries((r.store_translations||[]).map((v:any)=>[v.language,{name:v.name,description:v.description,approved:v.approved}])),
+      logoPath:r.logo_path||'',coverPath:r.cover_path||'',logo:urls.get(r.logo_path)||'',cover:urls.get(r.cover_path)||'',days: Array.isArray((r.hours as any)?.days)?(r.hours as any).days:[],
       contact: typeof r.phone==='string'?r.phone:'',
       initial: r.name_ar[0], open: hours.open ?? "09:00", close: hours.close ?? "18:00",
       active: r.status === "active",
@@ -37,7 +42,9 @@ export async function fetchCatalog() {
   const products = (p.data ?? []).map((r: any) => ({
     id: leadId(r.sku), dbId: r.id, archived: r.status === "archived", storeId: numId(r.stores?.slug ?? ""), name: r.name_ar, store: r.stores?.name_ar ?? "",
     emirate: emirateLabels[r.stores?.emirate] ?? "", category: r.categories?.name_ar ?? "",
+    imagePath:images.data?.find(i=>i.product_id===r.id)?.object_path||'',imageUrl:urls.get(images.data?.find(i=>i.product_id===r.id)?.object_path||'')||'',
     price: Number(r.price_minor) / 100, image: String(r.sku).split("-").slice(1).join("-") || "ceramics",
+    originalLanguage:r.original_language||'ar',translations:Object.fromEntries((r.product_translations||[]).map((v:any)=>[v.language,{name:v.name,description:v.description,approved:v.approved}])),
     description: r.description, kind: r.kind, stock: r.inventory_quantity,
     status: r.status === "published" ? "منشور" : r.status === "paused" ? "موقوف" : "مسودة",
   })).filter((x) => x.id > 0 && x.storeId > 0 && !x.archived);
@@ -66,15 +73,14 @@ export async function fetchOwnedStoreIds(userId: string) {
 }
 
 /** Create (dbId empty) or update a seller's store in the database. Returns an Arabic error or "". */
-export async function saveStoreRemote(input: { dbId?: string; name: string; description: string; category: string; emirate: string; area: string; open: string; close: string; days: string[]; contact: string }) {
+export async function saveStoreRemote(input: { dbId?: string; name: string; description: string; category: string; emirate: string; area: string; open: string; close: string; days: string[]; contact: string;activity?:string;active?:boolean;originalLanguage?:string;translations?:unknown }) {
   const phone=normalizeUaePhone(input.contact);if(!phone)return uaePhoneError;
   const cat = await supabase.from("categories").select("id").eq("name_ar", input.category).maybeSingle();
   if (!cat.data) return "التصنيف غير متاح حالياً.";
-  const { error } = await (supabase as unknown as SupabaseClient).rpc("sanaa_save_store_with_phone", {
-    store_uuid: input.dbId || null, name_ar: input.name, description: input.description, category_uuid: cat.data.id,
-    emirate: emirateCodes[input.emirate] ?? "dubai", area_code: input.area,
-    hours: { open: input.open, close: input.close, days: input.days }, phone,
-  } as any);
+  const { error } = await (supabase as unknown as SupabaseClient).rpc("sanaa_save_store_cloud", {payload:{
+    storeId:input.dbId||null,name:input.name,description:input.description,categoryId:cat.data.id,emirate:emirateCodes[input.emirate]||'dubai',area:input.area,
+    hours:{open:input.open,close:input.close,days:input.days},phone,activity:input.activity||input.category,active:input.active??true,originalLanguage:input.originalLanguage||'ar',translations:input.translations||{}
+  }});
   if (!error) return "";
   if (['PGRST202','42883'].includes(error.code)) return 'يلزم تفعيل حفظ رقم هاتف المتجر على الخادم.';
   if (/invalid_uae_phone/.test(error.message)) return uaePhoneError;
@@ -86,18 +92,18 @@ export async function saveStoreRemote(input: { dbId?: string; name: string; desc
 }
 
 /** Create (dbId empty) or update a seller's product in the database. Returns an Arabic error or "". */
-export async function saveProductRemote(input: { id: number; dbId?: string; storeDbId: string; name: string; description: string; category: string; kind: string; price: number; stock: number; status: string; image?: string }) {
+export async function saveProductRemote(input: { id: number; dbId?: string; storeDbId: string; name: string; description: string; category: string; kind: string; price: number; stock: number; status: string; image?: string;originalLanguage?:string;translations?:unknown }) {
   const cat = await supabase.from("categories").select("id").eq("name_ar", input.category).maybeSingle();
   if (!cat.data) return "التصنيف غير متاح حالياً.";
   const publication = input.status === "منشور" ? "published" : input.status === "موقوف" ? "paused" : "draft";
-  const { error } = await supabase.rpc("sanaa_save_product", {
-    product_uuid: input.dbId || null, store_uuid: input.storeDbId, category_uuid: cat.data.id,
-    sku: `${input.id}-${input.image || "ceramics"}`, name_ar: input.name, description: input.description,
-    kind: input.kind, price_minor: Math.round(input.price * 100), stock: input.kind === "service" ? 0 : input.stock, publication,
-  } as any);
+  const { error } = await (supabase as unknown as SupabaseClient).rpc("sanaa_save_product_cloud", {payload:{
+    productId:input.dbId||null,storeId:input.storeDbId,categoryId:cat.data.id,sku:`${input.id}-${input.image||'ceramics'}`,name:input.name,description:input.description,
+    kind:input.kind,priceMinor:Math.round(input.price*100),stock:input.kind==='service'?0:input.stock,publication,originalLanguage:input.originalLanguage||'ar',translations:input.translations||{}
+  }});
   if (!error) return "";
   if (/not_owner/.test(error.message)) return "لا يمكنك تعديل منتجات هذا المتجر.";
-  if (/invalid_product/.test(error.message)) return "تحقق من اسم المنتج (حرفان على الأقل) والسعر والكمية.";
+  if (['PGRST202','42883','42P01'].includes(error.code)) return 'يلزم تفعيل حفظ المنتجات على الخادم.';
+  if (/invalid_product|invalid_translation/.test(error.message)) return "تحقق من اسم المنتج (حرفان على الأقل) والسعر والكمية.";
   return "تعذّر حفظ المنتج. حاول مرة أخرى.";
 }
 

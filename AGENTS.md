@@ -44,3 +44,7 @@ use the editor.
 ## Owner instruction — 23 November 2026
 
 The owner explicitly requested completion and tests in Codex and delivery through GitHub to reduce Lovable credits. Do not start new Lovable build messages for coding. Work locally against this exported current TanStack app; preserve its source history and visual identity. Prepare incremental migration SQL for review in GitHub, but leave applying managed database migrations and secrets to Lovable after owner review. Never replay the initial schema against an existing database or silently fall back to browser business storage. Retain the managed/generated-file rules above; locally generated route-tree changes must come from the toolchain. Read LOVABLE_HANDOFF.md before publishing.
+
+## Owner instruction — 14 December 2026: cloud business persistence
+
+All seller uploads must go to Supabase Storage with ownership-checked database references. Never add localStorage/IndexedDB/Data URL business persistence or a local fallback on failed upload/save. Auth session persistence and UI language are separate. Do not silently import or erase legacy browser business snapshots. New store/product images require an existing UUID before upload. Read docs/cloud-storage-audit.md and LOVABLE_HANDOFF.md for reviewed SQL prerequisites, current server-only boundaries, and the required staging checks.

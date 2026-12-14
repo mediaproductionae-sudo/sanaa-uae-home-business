@@ -1,0 +1,10 @@
+import {useRef,useState} from 'react';
+import {Upload,X} from 'lucide-react';
+import {useDemo} from '@/sanaa/components/demo-state';
+import {useLanguage} from '@/sanaa/components/language';
+import {uploadCatalogImage,removeCatalogImage,type MediaTarget} from './api';
+export function CatalogImageField({label,value,path='',target,onChanged,onError,onBusy}:{label:string;value:string;path?:string;target?:MediaTarget;onChanged:(path:string,url:string)=>void;onError:(message:string)=>void;onBusy?:(busy:boolean)=>void}){
+ const {refreshCatalog}=useDemo();const {t}=useLanguage();const [busy,setBusy]=useState(false),[error,setError]=useState('');const lock=useRef(false);
+ const run=async(action:()=>Promise<void>)=>{if(lock.current)return;lock.current=true;setBusy(true);setError('');onError('');onBusy?.(true);try{await action()}catch(e){setError((e as Error).message)}finally{lock.current=false;setBusy(false);onBusy?.(false)}};
+ return <div className="seller-image-field"><label>{label}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy||!target} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file&&target)void run(async()=>{const saved=await uploadCatalogImage(file,target);onChanged(saved.path,saved.url);await refreshCatalog();onError('تم رفع الصورة وربطها بحساب المتجر.');})}}/></label>{error&&<p role="alert" className="feedback">{t(error)}</p>}{busy&&<p role="status">{t('جارٍ رفع الصورة وحفظها…')}</p>}{value&&<img className="upload-preview" src={value} alt={t('معاينة الصورة المحفوظة')}/>}<small><Upload size={14}/>{t(target?'تُرفع الصورة إلى التخزين السحابي وتُربط بالمتجر. لا ترفع وثائق شخصية هنا.':'احفظ المتجر أو المنتج أولاً، ثم ارفع الصورة.')}</small>{path&&target&&<button type="button" className="seller-text-button" disabled={busy} onClick={()=>void run(async()=>{await removeCatalogImage(target,path);onChanged('','');await refreshCatalog();onError('تمت إزالة الصورة المحفوظة.');})}><X size={16}/>{t('إزالة الصورة')}</button>}</div>;
+}
