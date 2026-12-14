@@ -10,7 +10,7 @@ import {Link} from '@/sanaa/next-shim';
 import {Heart,ShoppingCart,ArrowUpLeft,Menu,X} from 'lucide-react';
 import {useDemo} from '@/sanaa/components/demo-state';
 import {DeliveryNavLinks} from '@/delivery/navigation';
-export const appLinks=[['/','الرئيسية'],['/stores/','المتاجر'],['/products/','المنتجات'],['/categories/','التصنيفات'],['/favorites/','المفضلة'],['/cart/','السلة'],['/login/','تسجيل الدخول'],['/register/','إنشاء حساب'],['/profile/','الملف الشخصي'],['/orders/','الطلبات'],['/complaints/','الشكاوى'],['/seller/dashboard/','لوحة البائع'],['/admin/dashboard/','الإدارة']];
+export const appLinks=[['/','الرئيسية'],['/stores/','المتاجر'],['/products/','المنتجات'],['/categories/','التصنيفات'],['/login/','تسجيل الدخول'],['/register/','إنشاء حساب'],['/profile/','الملف الشخصي'],['/orders/','الطلبات'],['/complaints/','الشكاوى'],['/seller/dashboard/','لوحة البائع'],['/admin/dashboard/','الإدارة']];
 const memberOnly=['/profile/','/orders/','/complaints/'];
 export function linksFor(user:any){return appLinks.filter(([h])=>{if(['/login/','/register/'].includes(h))return !user;if(memberOnly.includes(h))return !!user;if(h==='/seller/dashboard/')return user?.role==='seller';if(h==='/admin/dashboard/')return !!user?.isAdmin;return true})}
 export function AppLinks(){
