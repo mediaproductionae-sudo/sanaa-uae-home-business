@@ -976,5 +976,9 @@
   "تعذّر تأكيد نتيجة حذف الحساب. حدّث الصفحة للتحقق أو تواصل مع الدعم.": "Unable to confirm the result of account deletion. Refresh to check or contact support.",
   "حسابك مرتبط بمتاجر. تواصل مع الدعم لمعالجة حذف الحساب دون فقد السجلات المرتبطة.": "Your account has linked stores. Contact support to arrange account deletion without losing related records.",
   "لا يمكن حذف هذا الحساب من واجهة البائع. تواصل مع الدعم.": "This account cannot be deleted from the seller interface. Contact support.",
-  "سيُحذف حساب البائع نهائياً، بما فيه حساب المشتري إن وجد. الحسابات المرتبطة بمتاجر أو ملفات أو سجلات تتطلب مراجعة الدعم قبل الحذف.": "The seller account, including any buyer role, will be permanently deleted. Accounts linked to stores, files or records require support review before deletion."
+  "سيُحذف حساب البائع نهائياً، بما فيه حساب المشتري إن وجد. الحسابات المرتبطة بمتاجر أو ملفات أو سجلات تتطلب مراجعة الدعم قبل الحذف.": "The seller account, including any buyer role, will be permanently deleted. Accounts linked to stores, files or records require support review before deletion.",
+  "رقم الهاتف": "Phone number",
+  "أدخل رقم هاتف إماراتياً صحيحاً، مثل 0501234567 أو +971501234567.": "Enter a valid UAE phone number, such as 0501234567 or +971501234567.",
+  "يلزم تفعيل حفظ رقم هاتف المتجر على الخادم.": "Store phone saving must be enabled on the server.",
+  "تحقق من الاسم والوصف والمنطقة والتصنيف والأوقات والأيام.": "Check the name, description, area, category, opening hours and working days."
 }

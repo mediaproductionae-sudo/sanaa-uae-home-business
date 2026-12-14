@@ -1,3 +1,5 @@
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {normalizeUaePhone,uaePhoneError} from '@/account/uae-phone';
 import { supabase } from "@/integrations/supabase/client";
 
 export const emirateLabels: Record<string, string> = {
@@ -11,7 +13,7 @@ const leadId = (code: string) => Number(String(code).split("-")[0]) || 0;
 /** Published catalog from the database, mapped to the shapes the Sanaa UI already uses. */
 export async function fetchCatalog() {
   const [s, p] = await Promise.all([
-    supabase.from("stores").select("id,slug,name_ar,description,emirate,area_code,status,license_status,hours,categories(name_ar)"),
+    supabase.from("stores").select("id,slug,name_ar,description,emirate,area_code,status,license_status,hours,phone:contact->>phone,categories(name_ar)"),
     supabase.from("products").select("id,sku,name_ar,description,kind,status,price_minor,inventory_quantity,stores(slug,name_ar,emirate),categories(name_ar)"),
   ]);
   if (s.error) throw s.error;
@@ -22,6 +24,7 @@ export async function fetchCatalog() {
       id: numId(r.slug), dbId: r.id, name: r.name_ar, description: r.description,
       emirate: emirateLabels[r.emirate] ?? r.emirate, area: r.area_code,
       category: r.categories?.name_ar ?? "", activity: r.categories?.name_ar ?? "",
+      contact: typeof r.phone==='string'?r.phone:'',
       initial: r.name_ar[0], open: hours.open ?? "09:00", close: hours.close ?? "18:00",
       active: r.status === "active",
       license: r.license_status === "demo_approved" ? "معتمد تجريبياً" : r.license_status === "rejected" ? "مرفوض" : ["submitted", "in_review"].includes(r.license_status) ? "قيد المراجعة" : "غير مقدم",
@@ -60,14 +63,18 @@ export async function fetchOwnedStoreIds(userId: string) {
 
 /** Create (dbId empty) or update a seller's store in the database. Returns an Arabic error or "". */
 export async function saveStoreRemote(input: { dbId?: string; name: string; description: string; category: string; emirate: string; area: string; open: string; close: string; days: string[]; contact: string }) {
+  const phone=normalizeUaePhone(input.contact);if(!phone)return uaePhoneError;
   const cat = await supabase.from("categories").select("id").eq("name_ar", input.category).maybeSingle();
   if (!cat.data) return "التصنيف غير متاح حالياً.";
-  const { error } = await supabase.rpc("sanaa_save_store", {
+  const { error } = await (supabase as unknown as SupabaseClient).rpc("sanaa_save_store_with_phone", {
     store_uuid: input.dbId || null, name_ar: input.name, description: input.description, category_uuid: cat.data.id,
     emirate: emirateCodes[input.emirate] ?? "dubai", area_code: input.area,
-    hours: { open: input.open, close: input.close, days: input.days },
+    hours: { open: input.open, close: input.close, days: input.days }, phone,
   } as any);
   if (!error) return "";
+  if (['PGRST202','42883'].includes(error.code)) return 'يلزم تفعيل حفظ رقم هاتف المتجر على الخادم.';
+  if (/invalid_uae_phone/.test(error.message)) return uaePhoneError;
+  if (/not_owner/.test(error.message)) return 'لا يمكنك تعديل هذا المتجر.';
   if (/store_limit/.test(error.message)) return "وصلت إلى الحد الأقصى (5 متاجر).";
   if (/seller_required/.test(error.message)) return "هذا الحساب ليس حساب بائع، أو لم يُؤكَّد بريده بعد.";
   if (/invalid_store/.test(error.message)) return "تحقق من اسم المتجر (حرفان على الأقل) والمنطقة والتصنيف.";
