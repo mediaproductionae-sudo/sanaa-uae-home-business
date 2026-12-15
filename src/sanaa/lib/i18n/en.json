@@ -1013,5 +1013,12 @@
   "تحتاج هذه المساحة إلى ربط إجراءات الإدارة بالخادم قبل اعتماد أي تغيير.": "Administrative actions must be connected to the server before any changes can be applied.",
   "تعتمد سجلات التدقيق التشغيلية على القراءة الموثقة من الخادم.": "Operational audit records require verified server reads.",
   "سجّل الدخول لإدارة متجرك وملفاته المحفوظة في حسابك.": "Sign in to manage your store and its files saved to your account.",
-  "إتمام الشراء غير متاح حالياً.": "Checkout is currently unavailable."
+  "إتمام الشراء غير متاح حالياً.": "Checkout is currently unavailable.",
+  "حذف الصورة الشخصية": "Delete profile photo",
+  "تم حذف الصورة الشخصية من الحساب والتخزين.": "Profile photo deleted from the account and storage.",
+  "أُزيلت الصورة من الملف، وتعذّر حذف الملف من التخزين. أعد المحاولة.": "The photo was removed from your profile, but deleting the storage file failed. Try again.",
+  "حذف ملف الصورة من التخزين لم يكتمل بعد.": "Deleting the photo file from storage is still pending.",
+  "إعادة محاولة حذف الصورة": "Retry photo deletion",
+  "تغيرت الصورة في جلسة أخرى. حدّث الصفحة قبل الحذف.": "Your photo changed in another session. Refresh before deleting it.",
+  "تعذّر تأكيد إزالة الصورة الشخصية.": "Could not confirm profile photo removal."
 }

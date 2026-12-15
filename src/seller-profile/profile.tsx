@@ -1,15 +1,15 @@
 import { useEffect,useRef,useState,type InputHTMLAttributes } from 'react';
-import { UserRound,MapPin,Landmark,ReceiptText,ShieldCheck,Upload,CheckCircle2 } from 'lucide-react';
+import { UserRound,MapPin,Landmark,ReceiptText,ShieldCheck,Upload,CheckCircle2,X } from 'lucide-react';
 import { useLanguage } from '@/sanaa/components/language';
 import { emirateLabels } from '@/sanaa/lib/catalog';
 import { emptyProfile,emirates,normalizePhone,validateProfile,type ProfileDraft } from './schema';
-import { loadProfile,saveProfile,sendPhoneOtp,verifyPhoneOtp,uploadProfileFile,privateFileUrl,type ProfileRecord } from './api';
+import { avatarRemovalState,cleanRemovedAvatars,loadProfile,saveProfile,sendPhoneOtp,verifyPhoneOtp,uploadProfileFile,privateFileUrl,type ProfileRecord } from './api';
 import './profile.css';
 export function SellerPersonalProfile({accountId}:{accountId:string}){
  const {t,locale}=useLanguage();
  const [draft,setDraft]=useState<ProfileDraft>({...emptyProfile});const [record,setRecord]=useState<ProfileRecord|null>(null);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[loadError,setLoadError]=useState(''),[notice,setNotice]=useState(''),[errors,setErrors]=useState<Record<string,string>>({});
- const [otpPhone,setOtpPhone]=useState(''),[otp,setOtp]=useState(''),[cooldown,setCooldown]=useState(0),[avatarUrl,setAvatarUrl]=useState('');
+ const [otpPhone,setOtpPhone]=useState(''),[otp,setOtp]=useState(''),[cooldown,setCooldown]=useState(0),[avatarUrl,setAvatarUrl]=useState(''),[pendingAvatarPaths,setPendingAvatarPaths]=useState<string[]>([]);
  const alive=useRef(true),operation=useRef(false);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
  const change=<K extends keyof ProfileDraft>(key:K,value:ProfileDraft[K])=>{setDraft(d=>({...d,[key]:value}));setErrors(e=>({...e,[key]:''}));setNotice('')};
@@ -17,6 +17,7 @@ export function SellerPersonalProfile({accountId}:{accountId:string}){
  useEffect(()=>{setDraft({...emptyProfile});setRecord(null);void load()},[accountId]); // keyed by the authenticated account; never another user's id in an RPC.
  useEffect(()=>{if(!cooldown)return;const timer=setTimeout(()=>setCooldown(n=>Math.max(0,n-1)),1000);return()=>clearTimeout(timer)},[cooldown]);
  useEffect(()=>{let live=true;setAvatarUrl('');if(draft.avatarPath)privateFileUrl(draft.avatarPath).then(url=>{if(live)setAvatarUrl(url)}).catch(()=>{});return()=>{live=false}},[draft.avatarPath]);
+ useEffect(()=>{let live=true;setPendingAvatarPaths([]);avatarRemovalState().then(result=>{if(live)setPendingAvatarPaths(result.pendingPaths)}).catch(()=>{});return()=>{live=false}},[accountId]);
  const run=async(action:()=>Promise<void>)=>{if(operation.current)return;operation.current=true;setBusy(true);setNotice('');try{await action()}catch(e){if(alive.current)setNotice((e as Error).message)}finally{operation.current=false;if(alive.current)setBusy(false)}};
  const verified=!!record?.phoneConfirmed&&!!draft.phone&&normalizePhone(record.authPhone)===normalizePhone(draft.phone);
  const save=(complete:boolean)=>run(async()=>{
@@ -25,12 +26,20 @@ export function SellerPersonalProfile({accountId}:{accountId:string}){
   if(complete&&!verified){setNotice('تحقق من رقم الهاتف قبل إكمال الملف.');return}
   const saved=await saveProfile(validation.data,complete);if(!alive.current)return;setRecord(saved);setDraft(saved.draft);setErrors({});setNotice(complete?'تم حفظ الملف الشخصي وإكماله.':'تم حفظ البيانات في حسابك.');
  });
+ const removeAvatar=()=>run(async()=>{
+  const path=draft.avatarPath;if(!path)return;
+  const result=await avatarRemovalState('remove',path,record?.draft.avatarPath||'');
+  if(!alive.current)return;setRecord(result.profile);setDraft(current=>({...current,avatarPath:''}));setAvatarUrl('');setPendingAvatarPaths(result.pendingPaths);
+  const cleaned=await cleanRemovedAvatars(result);if(!alive.current)return;setPendingAvatarPaths(cleaned.pendingPaths);setNotice(cleaned.pendingPaths.length?'أُزيلت الصورة من الملف، وتعذّر حذف الملف من التخزين. أعد المحاولة.':'تم حذف الصورة الشخصية من الحساب والتخزين.');
+ });
+ const retryAvatarCleanup=()=>run(async()=>{const result=await cleanRemovedAvatars(await avatarRemovalState());if(!alive.current)return;setPendingAvatarPaths(result.pendingPaths);setNotice(result.pendingPaths.length?'أُزيلت الصورة من الملف، وتعذّر حذف الملف من التخزين. أعد المحاولة.':'تم حذف الصورة الشخصية من الحساب والتخزين.');});
  const textField=(key:Exclude<keyof ProfileDraft,'vatRegistered'|'emirate'|'preferredLanguage'>,label:string,required=false,props:InputHTMLAttributes<HTMLInputElement>={})=><label htmlFor={`seller-${key}`}>{t(label)}{required&&<span className="profile-required"> *</span>}<input {...props} id={`seller-${key}`} name={key} value={draft[key]} onChange={e=>change(key,e.target.value)} required={required} aria-invalid={!!errors[key]} aria-describedby={errors[key]?`seller-${key}-error`:undefined}/>{errors[key]&&<small id={`seller-${key}-error`} role="alert">{t(errors[key])}</small>}</label>;
- const attachment=(kind:'avatar'|'bank',label:string)=>{const key=kind==='avatar'?'avatarPath':'bankCertificatePath';return <div className="profile-upload"><label htmlFor={`seller-upload-${kind}`}><Upload size={18} aria-hidden="true"/>{t(label)}<input id={`seller-upload-${kind}`} type="file" accept={kind==='avatar'?'image/png,image/jpeg,image/webp':'application/pdf,image/png,image/jpeg'} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void run(async()=>{const path=await uploadProfileFile(file,kind);if(alive.current){change(key,path);setNotice('تم رفع المرفق. احفظ البيانات لربطه بالملف.')}})}}/></label><small>{t(kind==='avatar'?'صورة PNG أو JPEG أو WebP، حتى 5 ميغابايت.':'شهادة PDF أو PNG أو JPEG، حتى 5 ميغابايت.')}</small>{kind==='avatar'&&avatarUrl&&<img className="seller-personal-avatar" src={avatarUrl} alt={t('الصورة الشخصية')}/>}{draft[key]&&<button type="button" className="text-button" onClick={()=>void run(async()=>{const url=await privateFileUrl(draft[key]);const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.click()})}>{t('عرض المرفق المحفوظ')}</button>}</div>};
+ const attachment=(kind:'avatar'|'bank',label:string)=>{const key=kind==='avatar'?'avatarPath':'bankCertificatePath';return <div className="profile-upload"><label htmlFor={`seller-upload-${kind}`}><Upload size={18} aria-hidden="true"/>{t(label)}<input id={`seller-upload-${kind}`} type="file" accept={kind==='avatar'?'image/png,image/jpeg,image/webp':'application/pdf,image/png,image/jpeg'} onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)void run(async()=>{const path=await uploadProfileFile(file,kind);if(alive.current){change(key,path);setNotice('تم رفع المرفق. احفظ البيانات لربطه بالملف.')}})}}/></label><small>{t(kind==='avatar'?'صورة PNG أو JPEG أو WebP، حتى 5 ميغابايت.':'شهادة PDF أو PNG أو JPEG، حتى 5 ميغابايت.')}</small>{kind==='avatar'&&draft.avatarPath&&<div className="seller-avatar-preview">{avatarUrl&&<img className="seller-personal-avatar" src={avatarUrl} alt={t('الصورة الشخصية')}/>}<button type="button" className="seller-avatar-remove" aria-label={t('حذف الصورة الشخصية')} title={t('حذف الصورة الشخصية')} disabled={busy} onClick={()=>void removeAvatar()}><X size={19} aria-hidden="true"/></button></div>}{draft[key]&&<button type="button" className="text-button" onClick={()=>void run(async()=>{const url=await privateFileUrl(draft[key]);const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.click()})}>{t('عرض المرفق المحفوظ')}</button>}</div>};
  return <section className="seller-personal-profile" aria-labelledby="seller-personal-heading">
   <div className="profile-intro"><h2 id="seller-personal-heading"><UserRound size={25} aria-hidden="true"/>{t('المعلومات الشخصية للبائع')}</h2><p>{t('أكمل بياناتك الشخصية وبيانات التواصل والبنك. إكمال الملف لا يعني اعتماد المتجر أو الترخيص.')}</p><span className="profile-status">{t(record?.completedAt?'الملف مكتمل':'الملف غير مكتمل')}</span></div>
   {loading&&<p role="status" aria-busy="true">{t('جارٍ تحميل الملف الشخصي…')}</p>}
   {loadError&&<div className="feedback" role="alert"><p>{t(loadError)}</p><button type="button" className="join" onClick={()=>void load()}>{t('إعادة المحاولة')}</button></div>}
+  {pendingAvatarPaths.length>0&&<div className="feedback" role="alert"><span>{t('حذف ملف الصورة من التخزين لم يكتمل بعد.')}</span><button type="button" className="text-button" disabled={loading||busy} onClick={()=>void retryAvatarCleanup()}>{t('إعادة محاولة حذف الصورة')}</button></div>}
   {notice&&<p className="feedback" role="status" aria-live="polite">{t(notice)}</p>}
   <form noValidate onSubmit={e=>{e.preventDefault();void save(true)}}>
    <fieldset className="profile-fields" disabled={loading||busy||!!loadError}>

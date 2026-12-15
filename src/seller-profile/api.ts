@@ -32,3 +32,15 @@ export async function uploadProfileFile(file:File,kind:'avatar'|'bank'){
  return path;
 }
 export async function privateFileUrl(path:string){const {data,error}=await supabase.storage.from('seller-profile-private').createSignedUrl(path,60);if(error||!data?.signedUrl)throw new ProfileError('تعذّر فتح المرفق.');return data.signedUrl;}
+
+export type AvatarRemovalState={profile:ProfileRecord;pendingPaths:string[]};
+export async function avatarRemovalState(action:'remove'|'pending'|'ack'='pending',path:string|null=null,expectedPath:string|null=null,cleanedPaths:string[]|null=null):Promise<AvatarRemovalState>{
+ const {data,error}=await db.rpc('sanaa_seller_avatar_action',{action,object_path:path,expected_path:expectedPath,cleaned_paths:cleanedPaths});
+ if(error?.message?.includes('avatar_changed'))throw new ProfileError('تغيرت الصورة في جلسة أخرى. حدّث الصفحة قبل الحذف.');
+ fail(error);if(!data?.profile?.draft||!Array.isArray(data.pendingPaths))throw new ProfileError('تعذّر تأكيد إزالة الصورة الشخصية.');return data as AvatarRemovalState;
+}
+export async function cleanRemovedAvatars(state:AvatarRemovalState):Promise<AvatarRemovalState>{
+ if(!state.pendingPaths.length)return state;
+ const {error}=await supabase.storage.from('seller-profile-private').remove(state.pendingPaths);if(error)return state;
+ try{return await avatarRemovalState('ack',null,null,state.pendingPaths)}catch{return state}
+}
