@@ -10,7 +10,7 @@ export const products=[
 
 export type Product=typeof products[number];
 export const stores=products.map(p=>({id:p.storeId,name:p.store,emirate:p.emirate,category:p.category,initial:p.store[0],description:'مشروع منزلي يعرض حرفاً ومنتجات مستوحاة من الثقافة الإماراتية.'}));
-export const pageTitles:Record<string,string>={contact:'تواصل مع رزقنا',stores:'استكشاف المتاجر',products:'استكشاف المنتجات',categories:'التصنيفات',favorites:'المفضلة',cart:'السلة',login:'تسجيل الدخول',register:'إنشاء حساب',profile:'الملف الشخصي',orders:'الطلبات',complaints:'الشكاوى','seller/dashboard':'لوحة البائع',product:'تفاصيل المنتج',store:'تفاصيل المتجر'};
+export const pageTitles:Record<string,string>={about:'عن رزقنا',contact:'تواصل مع رزقنا',stores:'استكشاف المتاجر',products:'استكشاف المنتجات',categories:'التصنيفات',favorites:'المفضلة',cart:'السلة',login:'تسجيل الدخول',register:'إنشاء حساب',profile:'الملف الشخصي',orders:'الطلبات',complaints:'الشكاوى','seller/dashboard':'لوحة البائع',product:'تفاصيل المنتج',store:'تفاصيل المتجر'};
 export const routeSegments=[...Object.keys(pageTitles).map(p=>p.split('/')),...products.map(p=>['product',String(p.id)]),...stores.map(s=>['store',String(s.id)]),...['store','products','orders','customers','reviews','messages','complaints','analytics','notifications','settings'].map(s=>['seller',s])];
 
 export const sellerRoutes=['store','products','orders','customers','reviews','messages','complaints','analytics','notifications','settings'];
