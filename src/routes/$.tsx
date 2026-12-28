@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {TermsPage} from "@/terms/terms";
 import {AboutPage} from "@/about/about";
 import {ContactPage} from "@/contact/contact";
 import Admin from "@/sanaa/components/admin";
@@ -44,6 +45,7 @@ function SlugPage() {
   }
   if (slug[0] === "admin") return <Admin section={slug[1]} />;
   if (slug[0] === "seller") return <SellerDashboard section={slug[1]} />;
+  if (path === "terms") return <TermsPage />;
   if (path === "about") return <AboutPage />;
   if (path === "contact") return <ContactPage />;
   return <DemoPage key={path} route={path} />;
