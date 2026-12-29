@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {BusinessTermsPage} from "@/business-terms/business-terms";
 import {RefundPage} from "@/refund/refund";
 import {PrivacyPage} from "@/privacy/privacy";
 import {TermsPage} from "@/terms/terms";
@@ -47,6 +48,7 @@ function SlugPage() {
   }
   if (slug[0] === "admin") return <Admin section={slug[1]} />;
   if (slug[0] === "seller") return <SellerDashboard section={slug[1]} />;
+  if (path === "business-terms") return <BusinessTermsPage />;
   if (path === "refund") return <RefundPage />;
   if (path === "privacy") return <PrivacyPage />;
   if (path === "terms") return <TermsPage />;
