@@ -17,7 +17,7 @@ export async function fetchCatalog() {
     supabase.from("stores").select("id,slug,name_ar,description,emirate,area_code,status,license_status,hours,original_language,store_translations(language,name,description,approved),logo_path,cover_path,activity:contact->>activity,phone:contact->>phone,categories(name_ar)"),
     supabase.from("products").select("id,sku,name_ar,description,kind,status,price_minor,inventory_quantity,original_language,product_translations(language,name,description,approved),stores(slug,name_ar,emirate),categories(name_ar)"),
     supabase.from("store_reviews").select("store_id,score",{count:"exact"}).eq("visible",true),
-    supabase.from("product_images").select("product_id,object_path,sort_order,created_at").order("sort_order").order("created_at",{ascending:false}),
+    supabase.from("product_images").select("product_id,object_path,sort_order,created_at").order("sort_order").order("created_at",{ascending:false}).order("id"),
   ]);
   if (s.error) throw s.error;
   if (p.error) throw p.error;
@@ -43,6 +43,7 @@ export async function fetchCatalog() {
     id: leadId(r.sku), dbId: r.id, archived: r.status === "archived", storeId: numId(r.stores?.slug ?? ""), name: r.name_ar, store: r.stores?.name_ar ?? "",
     emirate: emirateLabels[r.stores?.emirate] ?? "", category: r.categories?.name_ar ?? "",
     imagePath:images.data?.find(i=>i.product_id===r.id)?.object_path||'',imageUrl:urls.get(images.data?.find(i=>i.product_id===r.id)?.object_path||'')||'',
+    images:[...new Set((images.data||[]).filter(i=>i.product_id===r.id).map(i=>i.object_path))].map(path=>({path,url:urls.get(path)||''})),
     price: Number(r.price_minor) / 100, image: String(r.sku).split("-").slice(1).join("-") || "ceramics",
     originalLanguage:r.original_language||'ar',translations:Object.fromEntries((r.product_translations||[]).map((v:any)=>[v.language,{name:v.name,description:v.description,approved:v.approved}])),
     description: r.description, kind: r.kind, stock: r.inventory_quantity,

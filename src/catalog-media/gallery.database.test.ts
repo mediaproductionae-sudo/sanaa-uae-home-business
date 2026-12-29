@@ -1,0 +1,40 @@
+// @vitest-environment node
+import {afterAll,beforeAll,beforeEach,describe,expect,it} from 'vitest';
+import {execFileSync,execFile} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {promisify} from 'node:util';
+const container=process.env['GALLERY_TEST_DOCKER'],database=`gallery_test_${process.pid}_${Date.now()}`;
+const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',P='33333333-3333-4333-8333-333333333333',Q='44444444-4444-4444-8444-444444444444';
+const args=(db=database)=>['exec','-i',container!,'psql','-U','postgres','-d',db,'-XqAt','-v','ON_ERROR_STOP=1'];
+const sql=(text:string,db=database)=>execFileSync('docker',args(db),{input:text,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
+const user=(text:string,id=A)=>sql(`set role authenticated;set "request.jwt.claim.sub"='${id}';${text}`);
+const path=(n:number)=>`${A}/product-00000000-0000-4000-8000-${String(n).padStart(12,'0')}.webp`;
+const query=(action='list',n?:number,store=A,product=P)=>`select public.sanaa_product_gallery('${store}','${product}','${action}',${n===undefined?'null':`'${path(n)}'`});`;
+const gallery=(action='list',n?:number,id=A)=>JSON.parse(user(query(action,n),id)) as string[];
+describe.skipIf(!container)('product gallery in disposable local PostgreSQL',()=>{
+ beforeAll(()=>{if(container!=='sanaa-phase4a-pg')throw Error('Only the disposable local test container is permitted');sql(`create database ${database}`,'postgres');sql(`
+ create schema auth;create schema app_private;create schema storage;
+ create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create table public.profiles(id uuid primary key,active boolean default true);
+ create table public.stores(id uuid primary key,owner_id uuid,status text default 'active');
+ create table public.products(id uuid primary key,store_id uuid,status text default 'published',unique(id,store_id));
+ create table public.product_images(id uuid primary key default gen_random_uuid(),product_id uuid,store_id uuid,object_path text unique,sort_order integer default 0,created_at timestamptz default now(),foreign key(product_id,store_id)references public.products(id,store_id));
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text unique,metadata jsonb);
+ create function app_private.require_member()returns uuid language plpgsql security definer set search_path='' as $$begin if not exists(select 1 from public.profiles where id=auth.uid() and active)then raise exception 'member_required';end if;return auth.uid();end$$;
+ create function app_private.owns_store(wanted uuid)returns boolean language sql security definer set search_path='' as $$select exists(select 1 from public.stores where id=wanted and owner_id=auth.uid())$$;
+ create function app_private.take_slot(text,integer)returns void language sql as $$select$$;
+ grant usage on schema public,auth,storage,app_private to authenticated,anon;
+ grant select on public.product_images to authenticated;grant select,delete on storage.objects to authenticated;
+ alter table storage.objects enable row level security;
+ create policy owner_read on storage.objects for select to authenticated using(split_part(name,'/',1)=auth.uid()::text);
+ create policy unlinked_only on storage.objects for delete to authenticated using(bucket_id='catalog-media' and split_part(name,'/',1)=auth.uid()::text and not exists(select 1 from public.product_images i where i.object_path=name));`);
+ const migration=readFileSync('docs/sql/20261230_product_gallery_review.sql','utf8');sql(migration);sql(migration);
+ });
+ beforeEach(()=>{sql(`truncate public.product_images,public.products,public.stores,public.profiles,storage.objects cascade;insert into public.profiles values('${A}',true),('${B}',true);insert into public.stores(id,owner_id)values('${A}','${A}'),('${B}','${B}');insert into public.products(id,store_id)values('${P}','${A}'),('${Q}','${B}');`);for(let n=1;n<=10;n++)sql(`insert into storage.objects(bucket_id,name,metadata)values('catalog-media','${path(n)}','{"mimetype":"image/webp","size":1000}')`)});
+ afterAll(()=>{if(container==='sanaa-phase4a-pg')sql(`drop database if exists ${database} with(force)`,'postgres')});
+ it('appends without losing images, supports idempotent retry and persists order across sessions',()=>{expect(gallery('add',1)).toEqual([path(1)]);expect(gallery('add',2)).toEqual([path(1),path(2)]);expect(gallery('add',2)).toEqual([path(1),path(2)]);expect(gallery()).toEqual([path(1),path(2)])},30000);
+ it('selects main, promotes after removal, removes the last image, and retains Storage until authorized cleanup',()=>{gallery('add',1);gallery('add',2);gallery('add',3);expect(gallery('primary',3)).toEqual([path(3),path(1),path(2)]);expect(user(`delete from storage.objects where name='${path(3)}' returning name`)).toBe('');expect(gallery('remove',3)).toEqual([path(1),path(2)]);expect(user(`delete from storage.objects where name='${path(3)}' returning name`)).toBe(path(3));expect(gallery('remove',1)).toEqual([path(2)]);expect(gallery('remove',2)).toEqual([]);expect(gallery('remove',2)).toEqual([])},30000);
+ it('denies other owners, mismatched product/store, anonymous callers and inactive members',()=>{for(const action of ['list','add','primary','remove'])expect(()=>gallery(action,action==='list'?undefined:1,B)).toThrow();expect(()=>user(query('add',1,A,Q))).toThrow();expect(()=>sql(`set role anon;${query()}`)).toThrow();sql(`update public.profiles set active=false where id='${A}'`);expect(()=>gallery()).toThrow()},30000);
+ it('rejects missing files, forged paths, bad metadata, oversize, archived entities and missing main',()=>{sql(`delete from storage.objects where name='${path(1)}'`);expect(()=>gallery('add',1)).toThrow();sql(`update storage.objects set metadata='{"mimetype":"image/svg+xml","size":1000}' where name='${path(2)}'`);expect(()=>gallery('add',2)).toThrow();sql(`update storage.objects set metadata='{"mimetype":"image/webp","size":2097153}' where name='${path(3)}'`);expect(()=>gallery('add',3)).toThrow();expect(()=>user(`select public.sanaa_product_gallery('${A}','${P}','add','${A}/not-a-photo.webp')`)).toThrow();expect(()=>gallery('primary',4)).toThrow();sql(`update public.products set status='archived' where id='${P}'`);expect(()=>gallery('add',4)).toThrow();sql(`update public.products set status='published';update public.stores set status='archived' where id='${A}'`);expect(()=>gallery()).toThrow()},30000);
+ it('enforces the limit atomically and never links one file to multiple products',async()=>{for(let n=1;n<=7;n++)gallery('add',n);const invoke=promisify(execFile);const attempt=async(n:number)=>invoke('docker',[...args(),'-c',`set role authenticated;set "request.jwt.claim.sub"='${A}';${query('add',n)}`]);const result=await Promise.allSettled([attempt(8),attempt(9)]);expect(result.filter(r=>r.status==='fulfilled')).toHaveLength(1);expect(gallery()).toHaveLength(8);expect(()=>gallery('add',10)).toThrow();sql(`insert into public.products(id,store_id)values('55555555-5555-4555-8555-555555555555','${A}')`);expect(()=>user(query('add',1,A,'55555555-5555-4555-8555-555555555555'))).toThrow();expect(sql('select count(*) from public.product_images')).toBe('8')},30000);
+});
