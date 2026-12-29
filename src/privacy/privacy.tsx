@@ -3,6 +3,7 @@ import {ArrowRight, ChevronDown, Mail} from 'lucide-react';
 import {Link} from '@/sanaa/next-shim';
 import {useLanguage} from '@/sanaa/components/language';
 import {privacyContent} from './content';
+import {MeasurementNotice} from './measurement-notice';
 import '@/about/about.css';
 import '@/terms/terms.css';
 import './privacy.css';
@@ -15,7 +16,7 @@ export function PrivacyPage() {
   const {language, t} = useLanguage();
   const [open, setOpen] = useState<string | null>(null);
   const title = language === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy';
-  const date = new Intl.DateTimeFormat(language === 'ar' ? 'ar-AE' : 'en-AE', {day:'numeric', month:'long', year:'numeric', timeZone:'Asia/Dubai'}).format(new Date(privacyContent.effectiveDate + 'T00:00:00Z'));
+  const date = new Intl.DateTimeFormat(language === 'ar' ? 'ar-AE' : 'en-AE', {month:'long', year:'numeric', timeZone:'Asia/Dubai'}).format(new Date(privacyContent.effectiveDate + 'T00:00:00Z'));
   useEffect(() => {document.title = title + ' | ' + (language === 'ar' ? 'رزقنا' : 'Rezqna')}, [language, title]);
   return <main id="main" className="about-page terms-page privacy-page"><div className="about-wrap">
     <Link href="/" className="about-back"><ArrowRight size={19} aria-hidden="true"/>{t('العودة للرئيسية')}</Link>
@@ -27,7 +28,7 @@ export function PrivacyPage() {
         <h2><button type="button" id={'privacy-trigger-' + section.id} aria-expanded={open === section.id} aria-controls={'privacy-panel-' + section.id} onClick={() => setOpen(open === section.id ? null : section.id)}>
           <span>{new Intl.NumberFormat(language === 'ar' ? 'ar-AE' : 'en-AE').format(index + 1)}. {content.title}</span><ChevronDown size={22} aria-hidden="true"/>
         </button></h2>
-        <div className="about-panel" id={'privacy-panel-' + section.id} role="region" aria-labelledby={'privacy-trigger-' + section.id} hidden={open !== section.id}><p><PolicyText text={content.body}/></p></div>
+        <div className="about-panel" id={'privacy-panel-' + section.id} role="region" aria-labelledby={'privacy-trigger-' + section.id} hidden={open !== section.id}><p><PolicyText text={content.body}/></p>{section.id === 'clause-12' && <MeasurementNotice language={language}/>}</div>
       </section>;
     })}</div>
     <section className="terms-operator" aria-label={language === 'ar' ? 'المؤسسة المشغلة والتواصل' : 'Operator and contact'}>

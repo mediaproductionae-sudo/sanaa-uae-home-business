@@ -3,7 +3,7 @@ import {platformDisplayName} from './brand';
 import type {State} from '@/sanaa/components/demo-state';
 import {categories,emirates} from './demo-data';
 import {itemStore} from './seller-data';
-export const adminSections=[['dashboard','نظرة عامة'],['stores','إدارة المتاجر'],['applications','طلبات الانضمام'],['licenses','التراخيص'],['users','إدارة المستخدمين'],['products','المنتجات والخدمات'],['orders','إدارة الطلبات'],['complaints','الشكاوى والبلاغات'],['safety','الثقة والسلامة'],['categories','التصنيفات'],['reports','التقارير والتحليلات'],['audit','سجل العمليات'],['settings','الإعدادات']] as const;
+export const adminSections=[['dashboard','نظرة عامة'],['stores','إدارة المتاجر'],['applications','طلبات الانضمام'],['licenses','التراخيص'],['users','إدارة المستخدمين'],['products','المنتجات والخدمات'],['orders','إدارة الطلبات'],['settlements','التسويات'],['complaints','الشكاوى والبلاغات'],['safety','الثقة والسلامة'],['categories','التصنيفات'],['reports','التقارير والتحليلات'],['audit','سجل العمليات'],['settings','الإعدادات']] as const;
 export const roles=['مشتري','بائع','مسؤول إدارة','مراجع تراخيص','مسؤول شكاوى وسلامة'];
 export const workflow=['مسودة','مقدم','قيد المراجعة','يحتاج استكمال','معتمد تجريبياً','مرفوض','منتهي الصلاحية'];
 export const caseStates=['جديدة','قيد المراجعة','تحتاج معلومات','قيد المعالجة','مغلقة'];

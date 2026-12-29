@@ -12,6 +12,8 @@ import NotFound from "@/sanaa/components/not-found";
 import { useLanguage } from "@/sanaa/components/language";
 import { useDemo } from "@/sanaa/components/demo-state";
 import { adminSections } from "@/sanaa/lib/governance";
+import { sellerSections } from "@/sanaa/lib/seller-data";
+import { canBrowsePage } from "@/sanaa/lib/page-access";
 import { routeSegments, pageTitles, products, stores } from "@/sanaa/lib/demo-data";
 
 const clean = (s?: string) => (s ?? "").replace(/^\/+|\/+$/g, "");
@@ -38,12 +40,13 @@ function SlugPage() {
   const { _splat } = Route.useParams();
   const path = clean(_splat);
   const slug = path.split("/") as [string, string];
-  const known = routeSegments.some((r) => r.join("/") === path) || (slug.length === 2 && ["product", "store"].includes(slug[0]) && /^\d+$/.test(slug[1]));
+  const sections = slug[0] === "admin" ? adminSections : slug[0] === "seller" ? sellerSections : [];
+  const known = routeSegments.some((r) => r.join("/") === path) || (slug.length === 2 && sections.some(([section]) => section === slug[1])) || (slug.length === 2 && ["product", "store"].includes(slug[0]) && /^\d+$/.test(slug[1]));
   const { state, account, ready } = useDemo() as any;
   const { t } = useLanguage();
   if (!known) return <NotFound />;
   if (slug[0] === "admin" || slug[0] === "seller") {
-    const ok = account && (slug[0] === "admin" ? state.user?.isAdmin : state.user?.role === "seller");
+    const ok = canBrowsePage(!!account, state.user, slug[0]);
     if (!ok) return <main id="main" className="wrap inner-page"><h1>{t("هذه الصفحة غير متاحة")}</h1><p>{t(ready && account ? "حسابك لا يملك صلاحية الدخول إلى هذه الصفحة." : "سجّل الدخول بحساب مخوّل للوصول إلى هذه الصفحة.")}</p><a className="text-button" href="/login/">{t("تسجيل الدخول")}</a></main>;
   }
   if (slug[0] === "admin") return <Admin section={slug[1]} />;

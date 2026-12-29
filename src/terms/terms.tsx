@@ -11,7 +11,7 @@ export function TermsPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [introBefore, introAfter] = termsContent.intro[language].split('JEBEL AL RIZQ PORTAL');
   const title = language === 'ar' ? 'الشروط والأحكام' : 'Terms and Conditions';
-  const date = new Intl.DateTimeFormat(language === 'ar' ? 'ar-AE' : 'en-AE', {day:'numeric', month:'long', year:'numeric', timeZone:'Asia/Dubai'}).format(new Date(termsContent.effectiveDate + 'T00:00:00Z'));
+  const date = new Intl.DateTimeFormat(language === 'ar' ? 'ar-AE' : 'en-AE', {month:'long', year:'numeric', timeZone:'Asia/Dubai'}).format(new Date(termsContent.effectiveDate + 'T00:00:00Z'));
   useEffect(() => {document.title = title + ' | ' + (language === 'ar' ? 'رزقنا' : 'Rezqna')}, [language, title]);
   return <main id="main" className="about-page terms-page"><div className="about-wrap">
     <Link href="/" className="about-back"><ArrowRight size={19} aria-hidden="true"/>{t('العودة للرئيسية')}</Link>

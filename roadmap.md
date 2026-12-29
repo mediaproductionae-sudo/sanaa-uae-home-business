@@ -1,8 +1,64 @@
 # Sanaa UAE roadmap
-- [x] Persisted manual shipment creation, preparation, assignment, and company response (code and isolated tests; hosted rollout pending)
-- [x] Scoped company management/configuration and delivery portal (code; hosted rollout pending)
-- [x] Isolated delivery security/concurrency tests and guest responsive checks; authenticated hosted E2E pending
-- [x] Document exact verification limits and repository sync evidence (LOVABLE_HANDOFF.md)
+- [x] Integrate 9758fe6 animated homepage journey (replaces the old stories section only): bilingual desktop/iPad/phone checks, header link, five steps, play/pause, reduced motion; 92 tests passed, build OK.
+- [x] Integrate 8abf407 seller business terms verbatim: 19 exact-source sections, bilingual keyboard/email/footer/reload and 1280/910/390 checks passed; earlier policy pages preserved.
+- [x] Business terms TypeScript/build OK and 92 tests passed (128 isolated DB tests skipped); no SQL/settings/financial actions.
+- [x] Publication requested for seller business terms integration 5502b41 at https://rezqna.lovable.app/business-terms/.
+- [ ] Confirm business terms deployment arrival: publishing scheduled; live arrival remains unverified.
+- [x] Integrate 041850c refund policy verbatim; five exact-source bilingual sections, keyboard, email, footer, reload and 1280/910/390 checks passed. TypeScript/build OK, 92 tests passed (128 isolated DB tests skipped). No operational refunds or settings changes.
+- [x] Publication requested for verified refund integration aac0836 at https://rezqna.lovable.app/refund/.
+- [ ] Confirm refund deployment arrival: publishing service scheduled it; live arrival remains unverified.
+- [x] Integrate 851a57c privacy page; 18 exact-source bilingual sections, keyboard, footer, reload and 1280/910/390 verified. TypeScript/build and 92 tests passed (128 isolated database tests skipped). No SQL/settings changes; separate current analytics/Stripe disclosure added.
+- [x] Publication requested for privacy integration 14445ed on https://rezqna.lovable.app.
+- [ ] Confirm privacy deployment completion: publishing was scheduled; live arrival remains unverified.
+- [x] Online payment (test mode): embedded checkout, buyer paid orders, admin settlement statement (5% commission, 5% VAT, actual card fee). 7 local database tests + card fee tests passed; preview checked.
+- [ ] Complete one test card purchase: needs a published product in an active store (none exists).
+- [ ] Go live with real payments: owner completes verification in the Payments tab, then publish.
+- [x] Sellers see their paid orders (status, products, deductions, amount owed, transfer reference) in the seller dashboard; 8 local database tests passed, preview checked with stubbed sample figures.
+- [ ] Seller dashboard chart, statistics, customers and notifications do not count paid orders yet; buyer delivery details are not shown to sellers.
+- [ ] Delivery company contract and delivery fees: waiting on the owner to contract a company; checkout charges no delivery fee until then.
+- [x] Language switch order reversed: Arabic now comes first in reading order in both the Arabic (RTL) and English (LTR) interfaces. CSS-only change in src/sanaa/globals.css; 6 bilingual viewport checks (1280/910/390) passed with no JavaScript errors, build OK and 89 tests passed (120 optional DB tests skipped).
+- [x] Merge b17364b original contact page: automatic TypeScript OK, production build and 89 tests passed (120 optional database tests skipped); 14 bilingual viewport checks passed for footer navigation, direct reload, real clipboard copy, denied-copy fallback, mail subjects, original logo and no overflow/private writes.
+- [x] Publication requested for contact integration d32eb13 at https://rezqna.lovable.app.
+- [ ] Confirm contact page deployment completion: publication service has scheduled deployment; live arrival remains unverified.
+- [x] GitHub 7e28410: seller avatar × removal with durable Storage cleanup retry (migration 0021; local DB + stubbed browser checks)
+- [ ] Real two-seller JWT/Storage avatar deletion check: needs dedicated test seller accounts; no separate staging exists
+- [x] Favorites header badge now hides the number at zero and shows it only from one saved product, matching the cart badge; 86 tests passed (112 optional DB tests skipped) including three new badge tests, and a live browser check on the home and products pages confirmed the number appears, disappears after removing the last saved item, and returns on re-save with no JavaScript errors. No database or storage changes.
+- [x] Merge GitHub 14a47fa seller-only license review field removal; automatic TypeScript OK, production build and 83 tests passed (112 optional DB tests skipped), eight bilingual desktop/mobile creation/edit checks passed with isolated network responses. Attachment code and administrative data unchanged.
+- [ ] Confirm deployment of verified integration 97d8f01 at https://rezqna.lovable.app; publication requested successfully, completion waits on publication service.
+- [x] Merge GitHub 9948bbd shared navigation removal only; TypeScript/build and 74 tests passed (89 optional DB tests skipped), 204 bilingual desktop/mobile navigation checks and 64 clicks passed with network-mocked buyer/seller accounts. Header shortcuts and reload verified; no database changes.
+- [x] Publication requested for integration c442217 on https://rezqna.lovable.app; immediate live browser check still served the previous Favorites link. Deployment completion remains unconfirmed and waits on the publication service; preview checks passed.
+- [x] Merge GitHub 9fef903 buyer products navigation only; real buyer discovery/reload passed in 14 bilingual viewports, 14 link clicks and visitor regression passed, 69 tests passed (55 optional DB tests skipped), automatic build OK. Independent TypeScript result unavailable; publication requested for saved integration commit, completion/live-commit evidence unverified. No SQL/settings changes; see docs/buyer-products-navigation-verification.md.
+- [x] Merge GitHub fa15d80 buyer profile links and complaints form; additive SQL reviewed against live columns/policies, 17 complaint tests passed locally, final 69 general tests passed (55 skipped), automatic build OK, 28 real-buyer bilingual viewport checks and four link clicks passed. Independent TypeScript result unavailable.
+- [x] Customer complaints activation: owner subsequently approved the current managed backend; applied only 0011_customer_complaints_activation, retained existing records/RLS, verified authenticated UI reads/reload, anonymous denial and invalid/nonexistent-store submission denial. Automatic build OK; 69 tests passed, 55 isolated DB tests skipped this turn.
+- [ ] Successful managed complaint submission/readback: blocked by zero eligible active stores; do not create fictional production stores or claim a successful save. Real buyer reads and non-writing submission guards verified.
+- [x] Merge GitHub f25f0ae seller-profile navigation only; TypeScript exit 0, automatic build OK, 59 tests passed (44 isolated DB tests skipped), 14 bilingual viewports and 6 real-seller link clicks passed; publish requested for the saved integration commit. Earlier unrelated workflow blockers remain below.
+- [x] Real avatar upload/save/reload, fresh authenticated browser, UI signed-link download and anonymous sign/download denial passed; original draft restored and test object deleted.
+- [x] Universal seller-private-profile isolation verified from deployed RLS and storage policies; 28 seller tests passed, including symmetric cross-owner read/write/delete/file denial; no email allow-list or new real-account access.
+- [x] Re-read reuploaded handoff: same 0dd4c18 scope; later owner email-only decision supersedes historical OTP instructions.
+- [x] Real authorized seller draft save/readback passed after refresh and in a second browser; original fields restored.
+- [x] Merge GitHub 0dd4c18 seller profile preserving customizations; private schema/storage applied, real draft persistence and local isolation verified.
+- [x] Owner chose email-only verification instead of paid SMS; do not activate SMS or mark contact phones verified.
+- [x] Email-only completion gate; 73 tests passed, 6 bilingual viewport checks, real seller save and buyer denial verified.
+- [ ] Publish seller profile after original handoff two-real-seller JWT isolation gate; no second authorized seller account supplied. Real attachment checks passed; universal isolation enforced and locally tested.
+- [x] Merge GitHub b4f4bdd header cart shortcut without replacing current customizations; 47 tests, 14 bilingual desktop/tablet/mobile checks and browser-local quantity/reload flow passed; automatic build OK. Publish requested after commit; independent TypeScript/live commit evidence tracked in docs/cart-shortcut-verification.md.
+- [x] Merge GitHub 943eb73 Rezqna identity, local Cairo and artwork sizing; 41 tests, 14 bilingual viewport checks, six actual-admin pages and local-only saved-item flows passed; no data/schema changes. Publish requested visual update after saving the commit; delivery write milestones below retain their separate verification limits.
+- [x] Add bilingual email password recovery; 18 selected tests passed, real recovery request returned 200, forged-link denial and Arabic/English mobile verified, build OK. Recipient inbox/link completion remains unverified; no account password was changed during live checks.
+- [x] Enable administrator store/product management through permission-checked RPCs and confirmed archival; 59 tests passed including isolated DB claims and UI save/readback/cancel/failure flows. Actual admin page verified desktop/mobile; live write flow unavailable because no persisted stores exist.
+- [x] Allow verified administrators to browse seller and delivery pages without impersonation; 11 tests passed and 10 actual-admin pages verified; visitor/driver/company scoping retained.
+- [x] Add isolated delivery portal preview with local responses, bilingual navigation and verified reset/no delivery requests (16 tests passed; browser acceptance/rejection/reset/reload/mobile checked)
+- [x] Merge GitHub 1d9a87f incrementally, preserving applied migration 0006 and stronger local privacy/hours rules
+- [x] Verify 39 merged tests, preview, actual administrator session and bilingual/responsive reads
+- [ ] Publish after full company/order workflow verification: blocked by no genuine eligible orders or company memberships
+- [x] Merge owner-approved GitHub 9e71b24 laptop decoration update; verify 14 bilingual viewport checks, reduced motion, navigation and routing test
+- [x] Delivery review: driver/global-role denial, dispatcher finance redaction, historical-offer privacy
+- [x] Delivery review: configurable company/service hours and fail-closed eligibility
+- [x] Finish activation wiring, isolated claim tests, and signed-out/responsive preview checks
+- [x] Persisted manual shipment creation, preparation, assignment, and company response (isolated DB verified)
+- [x] Scoped company management/configuration and delivery portal
+- [x] Isolated delivery security/concurrency tests and existing-route preview checks
+- [x] Document exact verification limits and repository sync evidence
+- [ ] Real-JWT company shipment workflow: no persisted eligible orders/company members; no production fixtures permitted; administrator JWT reads now verified
+- [ ] Verify external GitHub write sync: configured provider status/write access unavailable; expected main advanced from 1d9a87f to 9e71b24 during this turn
 - [x] Base structure, design system, demo banner, home, store explorer
 - [ ] Store details page (waiting on user go-ahead)
 - [ ] Product/service details page

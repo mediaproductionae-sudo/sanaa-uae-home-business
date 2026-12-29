@@ -1,0 +1,91 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { emptyProfile, type ProfileDraft } from './schema';
+import type { ProfileRecord } from './api';
+const api = vi.hoisted(() => ({ loadProfile: vi.fn(), saveProfile: vi.fn(), uploadProfileFile: vi.fn(), privateFileUrl: vi.fn(), avatarRemovalState: vi.fn(), cleanRemovedAvatars: vi.fn() }));
+vi.mock('./api', () => api);
+vi.mock('@/sanaa/lib/catalog', () => ({ emirateLabels: { dubai: 'دبي' } }));
+vi.mock('@/sanaa/components/language', () => ({ useLanguage: () => ({ t: (v: string) => v, language: 'ar', locale: 'ar-AE' }) }));
+import { SellerPersonalProfile } from './profile';
+const draft: ProfileDraft = { ...emptyProfile, fullNameAr: 'أحمد سالم', fullNameEn: 'Ahmed Salem', phone: '+971501234567', emirate: 'dubai', cityArea: 'دبي', buildingName: 'منزل', bankName: 'Example', iban: 'AE070331234567890123456' };
+const record = (emailConfirmed = true): ProfileRecord => ({ draft, email: 'seller@example.invalid', emailConfirmed, authPhone: '', phoneConfirmed: false, registeredAt: '2026-11-25T00:00:00Z', completedAt: null });
+beforeEach(() => { vi.resetAllMocks(); api.loadProfile.mockResolvedValue(record()); api.privateFileUrl.mockResolvedValue('blob:avatar'); api.avatarRemovalState.mockImplementation(async () => ({ profile: record(), pendingPaths: [] })); api.saveProfile.mockImplementation(async (d: ProfileDraft, complete: boolean) => ({ ...record(), draft: d, completedAt: complete ? '2026-11-25T00:00:00Z' : null })); });
+afterEach(cleanup);
+describe('seller completion with email only', () => {
+ it('submits completion with an unverified contact phone and confirmed email', async () => {
+  const view = render(<SellerPersonalProfile accountId="seller-a" />);
+  await waitFor(() => expect(view.getByLabelText(/الاسم الكامل بالعربية/)).toHaveValue('أحمد سالم'));
+  fireEvent.click(view.getByRole('button', { name: 'حفظ وإكمال الملف' }));
+  await waitFor(() => expect(api.saveProfile).toHaveBeenCalledWith(draft, true));
+  expect(api.saveProfile).toHaveBeenCalledTimes(1);
+ });
+ it('blocks completion while email is unconfirmed but allows draft saving', async () => {
+  api.loadProfile.mockResolvedValue(record(false));
+  const view = render(<SellerPersonalProfile accountId="seller-a" />);
+  await waitFor(() => expect(view.getByLabelText(/الاسم الكامل بالعربية/)).toHaveValue('أحمد سالم'));
+  fireEvent.click(view.getByRole('button', { name: 'حفظ وإكمال الملف' }));
+  await waitFor(() => expect(view.getByRole('button', { name: 'حفظ البيانات كمسودة' })).toBeEnabled());
+  expect(api.saveProfile).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole('button', { name: 'حفظ البيانات كمسودة' }));
+  await waitFor(() => expect(api.saveProfile).toHaveBeenCalledWith(draft, false));
+ });
+ it('saves through the account API and reloads the saved draft, not browser storage', async () => {
+  let saved = record();
+  api.loadProfile.mockImplementation(async () => saved);
+  api.saveProfile.mockImplementation(async (d: ProfileDraft) => { saved = { ...saved, draft: d }; return saved; });
+  const view = render(<SellerPersonalProfile accountId="seller-a" />);
+  await waitFor(() => expect(view.getByLabelText(/الاسم الكامل بالعربية/)).toHaveValue('أحمد سالم'));
+  fireEvent.change(view.getByLabelText(/اسم البناية/), { target: { value: 'البناية الجديدة' } });
+  fireEvent.click(view.getByRole('button', { name: 'حفظ البيانات كمسودة' }));
+  await waitFor(() => expect(api.saveProfile).toHaveBeenCalledWith({ ...draft, buildingName: 'البناية الجديدة' }, false));
+  view.unmount();
+  const reload = render(<SellerPersonalProfile accountId="seller-a" />);
+  await waitFor(() => expect(reload.getByLabelText(/اسم البناية/)).toHaveValue('البناية الجديدة'));
+ });
+});
+const avatar = 'seller-a/avatar/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png';
+const withAvatar = (): ProfileRecord => ({ ...record(), draft: { ...draft, avatarPath: avatar } });
+describe('seller avatar removal', () => {
+ it('removes the avatar without saving the form and keeps unsaved fields', async () => {
+  api.loadProfile.mockResolvedValue(withAvatar());
+  api.avatarRemovalState.mockImplementation(async (action = 'pending') => ({ profile: record(), pendingPaths: action === 'remove' ? [avatar] : [] }));
+  api.cleanRemovedAvatars.mockImplementation(async (state: { profile: ProfileRecord }) => ({ profile: state.profile, pendingPaths: [] }));
+  const view = render(<SellerPersonalProfile accountId="seller-a" />);
+  await waitFor(() => expect(view.getByRole('button', { name: 'حذف الصورة الشخصية' })).toBeEnabled());
+  fireEvent.change(view.getByLabelText(/اسم البناية/), { target: { value: 'غير محفوظ' } });
+  fireEvent.click(view.getByRole('button', { name: 'حذف الصورة الشخصية' }));
+  await waitFor(() => expect(view.getByText('تم حذف الصورة الشخصية من الحساب والتخزين.')).toBeInTheDocument());
+  expect(api.avatarRemovalState).toHaveBeenCalledWith('remove', avatar, avatar);
+  expect(api.saveProfile).not.toHaveBeenCalled();
+  expect(view.queryByRole('button', { name: 'حذف الصورة الشخصية' })).toBeNull();
+  expect(view.getByLabelText(/اسم البناية/)).toHaveValue('غير محفوظ');
+ });
+ it('keeps the avatar when the server refuses the removal', async () => {
+  api.loadProfile.mockResolvedValue(withAvatar());
+  api.avatarRemovalState.mockImplementation(async (action = 'pending') => { if (action === 'remove') throw new Error('تغيرت الصورة في جلسة أخرى. حدّث الصفحة قبل الحذف.'); return { profile: withAvatar(), pendingPaths: [] }; });
+  const view = render(<SellerPersonalProfile accountId="seller-a" />);
+  await waitFor(() => expect(view.getByRole('button', { name: 'حذف الصورة الشخصية' })).toBeEnabled());
+  fireEvent.click(view.getByRole('button', { name: 'حذف الصورة الشخصية' }));
+  await waitFor(() => expect(view.getByText('تغيرت الصورة في جلسة أخرى. حدّث الصفحة قبل الحذف.')).toBeInTheDocument());
+  expect(view.getByRole('button', { name: 'حذف الصورة الشخصية' })).toBeInTheDocument();
+  expect(api.cleanRemovedAvatars).not.toHaveBeenCalled();
+ });
+ it('reports a partial result with a retry while the storage file remains, also after a reload', async () => {
+  api.loadProfile.mockResolvedValue(withAvatar());
+  api.avatarRemovalState.mockImplementation(async () => ({ profile: record(), pendingPaths: [avatar] }));
+  api.cleanRemovedAvatars.mockImplementation(async (state: unknown) => state);
+  const view = render(<SellerPersonalProfile accountId="seller-a" />);
+  await waitFor(() => expect(view.getByRole('button', { name: 'حذف الصورة الشخصية' })).toBeEnabled());
+  fireEvent.click(view.getByRole('button', { name: 'حذف الصورة الشخصية' }));
+  await waitFor(() => expect(view.getByText('أُزيلت الصورة من الملف، وتعذّر حذف الملف من التخزين. أعد المحاولة.')).toBeInTheDocument());
+  expect(view.queryByText('تم حذف الصورة الشخصية من الحساب والتخزين.')).toBeNull();
+  view.unmount();
+  api.loadProfile.mockResolvedValue(record());
+  const reload = render(<SellerPersonalProfile accountId="seller-a" />);
+  await waitFor(() => expect(reload.getByRole('button', { name: 'إعادة محاولة حذف الصورة' })).toBeEnabled());
+  api.cleanRemovedAvatars.mockImplementation(async (state: { profile: ProfileRecord }) => ({ profile: state.profile, pendingPaths: [] }));
+  fireEvent.click(reload.getByRole('button', { name: 'إعادة محاولة حذف الصورة' }));
+  await waitFor(() => expect(reload.getByText('تم حذف الصورة الشخصية من الحساب والتخزين.')).toBeInTheDocument());
+  expect(reload.queryByRole('button', { name: 'إعادة محاولة حذف الصورة' })).toBeNull();
+ });
+});

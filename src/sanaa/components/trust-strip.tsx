@@ -1,9 +1,9 @@
 // @ts-nocheck
 'use client';
-import {ShieldCheck,BadgeCheck,ListChecks,ArrowUpLeft} from 'lucide-react';
+import {ShieldCheck,BadgeCheck,ListChecks} from 'lucide-react';
 import {useLanguage} from '@/sanaa/components/language';
 
-export function TrustStrip({onLearnMore}:{onLearnMore:()=>void}){
+export function TrustStrip(){
  const {t}=useLanguage();
  return <section className="trust trust-strip wrap" id="trust" aria-labelledby="trust-title">
   <div className="trust-item trust-intro">
@@ -18,6 +18,5 @@ export function TrustStrip({onLearnMore}:{onLearnMore:()=>void}){
    <span className="trust-icon" aria-hidden="true"><ListChecks size={25} strokeWidth={1.7}/></span>
    <div><h3>{t('تفاصيل واضحة')}</h3><p>{t('تصفح المنتجات وقارن تفاصيلها وأسعارها.')}</p></div>
   </div>
-  <button className="text-button trust-learn-more" onClick={onLearnMore}>{t('اعرف المزيد')}<ArrowUpLeft size={18} aria-hidden="true"/></button>
  </section>
 }

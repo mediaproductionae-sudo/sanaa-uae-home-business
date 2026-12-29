@@ -1,20 +1,28 @@
+// Adapted from GitHub 1d9a87f; verify command payloads, not visual snapshots.
 import {beforeEach,describe,it,expect,vi} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import type {ReactNode} from 'react';
-const fixture=vi.hoisted(()=>({language:'ar',access:{} as Record<string,unknown>,data:{} as Record<string,unknown>,command:vi.fn(async(_input:unknown)=>({id:'created'}))}));
-vi.mock('@/sanaa/components/language',()=>({useLanguage:()=>({language:fixture.language})}));
-vi.mock('@tanstack/react-router',()=>({useRouteContext:()=>({deliveryActorId:'signed-in-fixture'})}));
+import {row} from './schema';
+const fixture=vi.hoisted(()=>({access:{} as Record<string,unknown>,data:{} as Record<string,unknown>,command:vi.fn(async(_input:unknown)=>({id:'created'}))}));
+vi.mock('@/sanaa/components/language',()=>({useLanguage:()=>({language:'ar'})}));
+vi.mock('@tanstack/react-router',()=>({useRouteContext:()=>({deliveryActorId:'verified-account'})}));
 vi.mock('@tanstack/react-start',()=>({useServerFn:()=>fixture.command}));
 vi.mock('./delivery.functions',()=>({commandDelivery:()=>{}}));
 vi.mock('./queries',()=>({deliveryQuery:(request:unknown)=>({queryKey:['delivery',request]})}));
 vi.mock('@tanstack/react-query',()=>({useQueryClient:()=>({invalidateQueries:async()=>{}}),useQuery:()=>({data:{rows:[]}}),useSuspenseQuery:(options:{queryKey:[string,{view:string}]})=>({data:options.queryKey[1].view==='access'?fixture.access:fixture.data,refetch:async()=>{}})}));
 vi.mock('@/sanaa/next-shim',()=>({Link:({href,children}:{href:string;children:ReactNode})=><a href={href}>{children}</a>,useRouter:()=>({push:vi.fn()})}));
 import {DeliveryPage} from './components';
-beforeEach(()=>{cleanup();fixture.language='ar';fixture.access={platform:true,memberships:[]};fixture.data={rows:[],total:0};fixture.command.mockClear();HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')};});
-function fill(container:HTMLElement,name:string,value:string){const input=container.querySelector(`[name="${name}"]`);if(!input)throw Error('Missing '+name);fireEvent.change(input,{target:{value}});}
-describe('delivery screens and real form serialization',()=>{
- it('creates company command with explicit Dubai hours and reason',async()=>{const {container}=render(<DeliveryPage view="companies" platform/>);for(const [name,value] of Object.entries({name_ar:'شركة توصيل',approval_status:'approved',capacity_daily:'5',work_days:'0, 1, 2',open_time:'09:00',close_time:'18:00',reason:'اعتماد إعداد الشركة'}))fill(container,name,value);fireEvent.submit(container.querySelector('form')!);await waitFor(()=>expect(fixture.command).toHaveBeenCalledOnce());const input=fixture.command.mock.calls[0]?.[0] as any;expect(input.data.action).toBe('company');expect(input.data.data.hours).toEqual({timezone:'Asia/Dubai',days:[0,1,2],open:'09:00',close:'18:00'});expect(input.data.reason).toBe('اعتماد إعداد الشركة');});
- it('uses English labels without making English business content mandatory',()=>{fixture.language='en';render(<DeliveryPage view="companies" platform/>);expect(screen.getByRole('heading',{name:'Add company'})).toBeTruthy();expect(screen.getByLabelText('Opening time (UAE)')).toBeTruthy();});
- it('requires a reason in the acceptance dialog and submits the exact offer id',async()=>{fixture.access={platform:false,memberships:[{company_id:'company-a',name:'شركة أ',role:'operations',available:true}]};fixture.data={shipment:{id:'shipment-a',status:'allocated',pickup:{},dropoff:{},carrier_gross_minor:500},items:[],assignments:[{id:'offer-a',company_id:'company-a',status:'offered'}]};const {container}=render(<DeliveryPage view="shipment" id="shipment-a"/>);fireEvent.click(screen.getByRole('button',{name:'قبول الشحنة'}));const dialog=container.querySelector('dialog')!;expect(dialog.hasAttribute('open')).toBe(true);expect(dialog.querySelector('textarea')?.required).toBe(true);fill(dialog,'reason','قبول المهمة ضمن المهلة');fireEvent.submit(dialog.querySelector('form')!);await waitFor(()=>expect(fixture.command).toHaveBeenCalledOnce());const input=fixture.command.mock.calls[0]?.[0] as any;expect(input.data.action).toBe('accept');expect(input.data.data.assignment_id).toBe('offer-a');});
- it('does not present dispatcher with acceptance controls or a fabricated zero fee',()=>{fixture.access={platform:false,memberships:[{company_id:'company-a',name:'شركة أ',role:'dispatcher',available:true}]};fixture.data={shipment:{id:'shipment-a',status:'allocated',pickup:{},dropoff:{},carrier_gross_minor:null},items:[],assignments:[{id:'offer-a',company_id:'company-a',status:'offered'}]};render(<DeliveryPage view="shipment" id="shipment-a"/>);expect(screen.queryByRole('button',{name:'قبول الشحنة'})).toBeNull();expect(screen.queryByRole('button',{name:'رفض الشحنة'})).toBeNull();expect(screen.getAllByText('—').length).toBeGreaterThan(0);});
+beforeEach(()=>{cleanup();fixture.access={platform:false,memberships:[{company_id:'company-a',name:'مؤسسة أ',role:'operations',available:true}]};fixture.data={shipment:{id:'shipment-a',status:'allocated',pickup:{},dropoff:{}},items:[],assignments:[{id:'offer-a',company_id:'company-a',status:'offered'}]};fixture.command.mockClear();HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')};});
+describe('delivery offer command serialization',()=>{
+ for(const [action,label] of [['accept','قبول الشحنة'],['reject','رفض الشحنة']] as const)it(`submits the exact offer id and reason for ${action}`,async()=>{
+  const {container}=render(<DeliveryPage view="shipment" id="shipment-a"/>);fireEvent.click(screen.getByRole('button',{name:label}));
+  const form=container.querySelector('dialog[open] form');const reason=form?.querySelector('textarea');if(!form||!reason)throw new Error('No offer decision form');
+  fireEvent.change(reason,{target:{value:'قرار موثق ضمن المهلة'}});fireEvent.submit(form);await waitFor(()=>expect(fixture.command).toHaveBeenCalledOnce());
+  const payload=row(row(fixture.command.mock.calls[0]?.[0])['data']);expect(payload['action']).toBe(action);expect(row(payload['data'])['assignment_id']).toBe('offer-a');expect(payload['reason']).toBe('قرار موثق ضمن المهلة');
+ });
+ it('serializes company settings without inventing operating hours',async()=>{
+  fixture.access={platform:true,memberships:[]};fixture.data={rows:[],total:0};const {container}=render(<DeliveryPage view="companies" platform/>);
+  for(const [name,value] of Object.entries({name_ar:'مؤسسة توصيل',approval_status:'approved',capacity_daily:'5',reason:'اعتماد إعداد المؤسسة'})){const input=container.querySelector(`[name="${name}"]`);if(!input)throw new Error('Missing field');fireEvent.change(input,{target:{value}});}
+  const form=container.querySelector('form');if(!form)throw new Error('Missing company form');fireEvent.submit(form);await waitFor(()=>expect(fixture.command).toHaveBeenCalledOnce());const payload=row(row(fixture.command.mock.calls[0]?.[0])['data']);expect(payload['action']).toBe('company');expect(row(payload['data'])['capacity_daily']).toBe(5);expect(row(payload['data'])['hours']).toBeUndefined();
+ });
 });

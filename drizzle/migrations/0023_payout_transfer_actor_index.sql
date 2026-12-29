@@ -1,0 +1,1 @@
+CREATE INDEX seller_payouts_paid_by ON public.seller_payouts(paid_by);

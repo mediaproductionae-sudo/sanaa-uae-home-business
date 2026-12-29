@@ -14,8 +14,8 @@ function RefundText({text}: {text: string}) {
 export function RefundPage() {
   const {language, t} = useLanguage();
   const [open, setOpen] = useState<string | null>(null);
-  const title = language === 'ar' ? 'سياسة الاسترجاع والاسترداد' : 'Returns and Refunds Policy';
-  const date = new Intl.DateTimeFormat(language === 'ar' ? 'ar-AE' : 'en-AE', {day:'numeric', month:'long', year:'numeric', timeZone:'Asia/Dubai'}).format(new Date(refundContent.effectiveDate + 'T00:00:00Z'));
+  const title = language === 'ar' ? 'سياسة الاسترجاع' : 'Returns Policy';
+  const date = new Intl.DateTimeFormat(language === 'ar' ? 'ar-AE' : 'en-AE', {month:'long', year:'numeric', timeZone:'Asia/Dubai'}).format(new Date(refundContent.effectiveDate + 'T00:00:00Z'));
   useEffect(() => {document.title = title + ' | ' + (language === 'ar' ? 'رزقنا' : 'Rezqna')}, [language, title]);
   return <main id="main" className="about-page terms-page refund-page"><div className="about-wrap">
     <Link href="/" className="about-back"><ArrowRight size={19} aria-hidden="true"/>{t('العودة للرئيسية')}</Link>

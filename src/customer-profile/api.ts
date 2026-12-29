@@ -1,7 +1,6 @@
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {supabase} from '@/integrations/supabase/client';
 import {customerProfileSchema,type CustomerProfileDraft,type SavedCustomerProfile} from './schema';
-export {sendPhoneOtp,verifyPhoneOtp} from '@/account/phone-verification';
 const db=supabase as unknown as SupabaseClient;
 function check(error:{code?:string;message?:string}|null){
  if(!error)return;

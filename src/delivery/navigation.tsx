@@ -9,5 +9,5 @@ export function DeliveryNavLinks() {
   const { account } = useDemo(); const { language } = useLanguage();
   const access = useQuery({ ...deliveryQuery({ view: 'access' },account?.id??'guest'), enabled: !!account, refetchInterval: false });
   const data = row(access.data);
-  return <>{data['platform'] === true && <Link href="/admin/delivery/companies">{copy('delivery',language)}</Link>}{rows(data['memberships']).length > 0 && <Link href="/delivery/dashboard">{copy('portal',language)}</Link>}</>;
+  return <>{!!account && data['platform'] === true && <><Link href="/admin/delivery/companies">{copy('delivery',language)}</Link><Link href="/delivery/preview">{language==='en'?'Delivery preview':'معاينة بوابة التوصيل'}</Link></>}{!!account && (data['platform']===true || rows(data['memberships']).some(m=>m['available']===true)) && <Link href="/delivery/dashboard">{copy('portal',language)}</Link>}</>;
 }

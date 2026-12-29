@@ -1,0 +1,26 @@
+.payment-banner { background: #ffd336; color: #372031; border-radius: 10px; padding: 10px 14px; font-weight: 700; margin-block: 12px; }
+.payment-page .demo-panel { margin-block: 16px; }
+.payment-lines { list-style: none; padding: 0; margin: 0; }
+.payment-lines li, .payment-total { display: flex; justify-content: space-between; gap: 16px; padding-block: 8px; }
+.payment-lines li { border-bottom: 1px solid rgba(55, 32, 49, 0.12); }
+.payment-lines li > span { min-width: 0; overflow-wrap: anywhere; }
+.payment-frame { margin-block: 16px; border-radius: 16px; overflow: hidden; background: #fff; }
+.settlement-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-block: 16px; }
+.settlement-totals > div { margin: 0; }
+.settlement-totals dd { margin: 6px 0 0; font-weight: 800; font-size: 1.15rem; }
+.settlement-transfer { display: flex; gap: 8px; align-items: center; }
+.settlement-transfer input { min-width: 140px; }
+.paid-order-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 12px; }
+.paid-order-totals > div { background: #faf7f2; border-radius: 10px; padding: 12px 14px; }
+.paid-order-totals dd { margin: 4px 0 0; font-weight: 800; font-size: 1.2rem; }
+.paid-order { border: 1px solid var(--seller-border, #e4eae6); border-radius: 12px; padding: 16px; margin-top: 16px; min-width: 0; }
+.paid-order header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.paid-order h3 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.paid-order-items { list-style: none; margin: 12px 0; padding: 0; }
+.paid-order-items li, .paid-order dl > div { display: flex; justify-content: space-between; gap: 16px; padding-block: 6px; }
+.paid-order-items li { border-bottom: 1px solid var(--seller-border, #e4eae6); }
+.paid-order-items li > span { min-width: 0; overflow-wrap: anywhere; }
+.paid-order dl { margin: 0; }
+.paid-order dd { margin: 0; white-space: nowrap; }
+.paid-order .paid-order-due { border-top: 2px solid var(--seller-border, #e4eae6); margin-top: 6px; font-weight: 800; }
+.paid-order .paid-order-transfer { margin: 8px 0 0; overflow-wrap: anywhere; }

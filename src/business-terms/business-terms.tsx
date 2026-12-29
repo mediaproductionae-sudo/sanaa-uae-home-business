@@ -15,7 +15,7 @@ export function BusinessTermsPage() {
   const {language, t} = useLanguage();
   const [open, setOpen] = useState<string | null>(null);
   const title = language === 'ar' ? 'شروط الأعمال للبائعين' : 'Business Terms for Sellers';
-  const date = new Intl.DateTimeFormat(language === 'ar' ? 'ar-AE' : 'en-AE', {day:'numeric', month:'long', year:'numeric', timeZone:'Asia/Dubai'}).format(new Date(businessTermsContent.effectiveDate + 'T00:00:00Z'));
+  const date = new Intl.DateTimeFormat(language === 'ar' ? 'ar-AE' : 'en-AE', {month:'long', year:'numeric', timeZone:'Asia/Dubai'}).format(new Date(businessTermsContent.effectiveDate + 'T00:00:00Z'));
   useEffect(() => {document.title = title + ' | ' + (language === 'ar' ? 'رزقنا' : 'Rezqna')}, [language, title]);
   return <main id="main" className="about-page terms-page business-terms-page"><div className="about-wrap">
     <Link href="/" className="about-back"><ArrowRight size={19} aria-hidden="true"/>{t('العودة للرئيسية')}</Link>

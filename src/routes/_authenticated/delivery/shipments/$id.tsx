@@ -4,7 +4,7 @@ import { deliveryHead } from '@/delivery/queries';
 import { loadDelivery } from '@/delivery/loader';
 export const Route = createFileRoute('/_authenticated/delivery/shipments/$id')({
  head:()=>deliveryHead('Shipment details / تفاصيل الشحنة — Partner'),
- loader:({context,params})=>loadDelivery(context.queryClient,'shipment',false,params.id,context.deliveryActorId),
+ loader:({context,params})=>loadDelivery(context.queryClient,'shipment',false,context.deliveryActorId,params.id),
  pendingComponent:DeliveryLoading, errorComponent:DeliveryFailure,
  component:Page,
 });

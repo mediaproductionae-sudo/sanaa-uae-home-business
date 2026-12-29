@@ -1,21 +1,24 @@
-// @vitest-environment node
 // Disposable reconstructed schema only; never point this at a hosted database.
 import {beforeAll,beforeEach,afterAll,describe,it,expect} from 'vitest';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-const container=process.env['SELLER_PROFILE_TEST_DOCKER'];
-const suite=describe.skipIf(!container);
+const local=process.env['SELLER_PROFILE_TEST_LOCAL']==='1';
+const suite=describe.skipIf(!local);
 const database=`avatar_delete_test_${process.pid}_${Date.now()}`;
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',C='33333333-3333-4333-8333-333333333333';
-const sql=(input:string,db=database)=>execFileSync('docker',['exec','-i',container!,'psql','-U','postgres','-d',db,'-XqAt','-v','ON_ERROR_STOP=1'],{input,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
+const sql=(input:string,db=database)=>{
+ if(!local)throw Error('Disposable local database required');
+ return execFileSync('psql',['-h','127.0.0.1','-p','55432','-U','lovable','-d',db,'-XqAt','-v','ON_ERROR_STOP=1'],{input,encoding:'utf8',stdio:['pipe','pipe','pipe'],env:{...process.env,PGPASSWORD:'',PGSSLMODE:'disable'}}).trim();
+};
 const actor=(id:string,input:string)=>sql(`set role authenticated;set "request.jwt.claim.sub"='${id}';${input}`);
 const data={fullNameAr:'أحمد سالم',fullNameEn:'Ahmed Salem',phone:'+971501234567',emirate:'dubai',cityArea:'اختبار',buildingName:'البناية',buildingNumber:'',preferredLanguage:'ar',avatarPath:'',bankHolder:'',bankName:'Example',iban:'AE070331234567890123456',bankCertificatePath:'',vatRegistered:false,trn:''};
 const save=(id=A,value:object=data,complete=false)=>actor(id,`select public.sanaa_seller_personal_save('${JSON.stringify(value)}'::jsonb,${complete});`);
 const verified=()=>sql(`update auth.users set phone='971501234567',phone_confirmed_at=now() where id='${A}';`);
 suite('seller avatar removal and cloud cleanup',()=>{
  beforeAll(()=>{
-  if(container!=='sanaa-phase4a-pg')throw Error('Refusing an unrecognized local test container');
-  sql(`do $$begin if not exists(select 1 from pg_roles where rolname='anon')then create role anon;end if;if not exists(select 1 from pg_roles where rolname='authenticated')then create role authenticated;end if;end$$;create database ${database};`,'postgres');
+  if(!local)throw Error('Refusing non-isolated tests');
+  sql(`do $$begin if not exists(select 1 from pg_roles where rolname='anon')then create role anon;end if;if not exists(select 1 from pg_roles where rolname='authenticated')then create role authenticated;end if;if not exists(select 1 from pg_roles where rolname='service_role')then create role service_role;end if;end$$;`,'postgres');
+  sql(`create database ${database};`,'postgres');
   sql(`create schema auth;create schema app_private;create schema storage;
    create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,phone text,phone_confirmed_at timestamptz,created_at timestamptz default now());
    create function auth.uid()returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
@@ -28,10 +31,13 @@ suite('seller avatar removal and cloud cleanup',()=>{
    grant select,insert,update,delete on storage.objects to authenticated;
    insert into auth.users(id,email,email_confirmed_at)values('${A}','seller-a@example.invalid',now()),('${B}','seller-b@example.invalid',now()),('${C}','buyer@example.invalid',now());
    insert into public.profiles(id)select id from auth.users;insert into public.user_roles values('${A}','seller'),('${B}','seller'),('${C}','customer');insert into public.seller_profiles values('${A}'),('${B}');`);
-  const migration=readFileSync('docs/sql/20261125_seller_personal_profile_review.sql','utf8');sql(migration);const removal=readFileSync('docs/sql/20261215_seller_avatar_remove_review.sql','utf8');sql(removal);sql(removal);
+  sql(`insert into storage.buckets(id,name,public,file_size_limit)values('seller-profile-private','seller-profile-private',false,5242880);`);
+  const migration=readFileSync('drizzle/migrations/0009_seller_personal_profile.sql','utf8');sql(migration);sql(migration);
+  sql(readFileSync('drizzle/migrations/0010_seller_profile_email_only_verification.sql','utf8'));
+  const removal=readFileSync('docs/sql/managed/20261215_seller_avatar_remove.sql','utf8');sql(removal);sql(removal); 
  });
  beforeEach(()=>sql(`truncate app_private.seller_avatar_deletions,public.seller_personal_details,public.seller_bank_details,storage.objects;update public.profiles set active=true;update auth.users set phone=null,phone_confirmed_at=null,email_confirmed_at=now();`));
- afterAll(()=>{if(container==='sanaa-phase4a-pg')sql(`drop database if exists ${database} with(force);`,'postgres')});
+ afterAll(()=>{if(local)sql(`drop database if exists ${database} with(force);`,'postgres')});
  const avatar=`${A}/avatar/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.png`,newAvatar=`${A}/avatar/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.webp`,bank=`${A}/bank/cccccccc-cccc-4ccc-8ccc-cccccccccccc.pdf`;
  const upload=(path:string,user=A)=>actor(user,`insert into storage.objects(bucket_id,name)values('seller-profile-private','${path}');`);
  const action=(name='pending',path:string|null=null,expected:string|null=null,paths:string[]|null=null,user=A)=>JSON.parse(actor(user,`select public.sanaa_seller_avatar_action('${name}',${path?`'${path}'`:'null'},${expected?`'${expected}'`:'null'},${paths?`array[${paths.map(p=>`'${p}'`).join(',')}]::text[]`:'null'});`));

@@ -3,8 +3,8 @@ import { DeliveryPage, DeliveryLoading, DeliveryFailure } from '@/delivery/compo
 import { deliveryHead } from '@/delivery/queries';
 import { loadDelivery } from '@/delivery/loader';
 export const Route = createFileRoute('/_authenticated/admin/delivery/companies/$id')({
- head:()=>deliveryHead('Delivery company details / تفاصيل شركة التوصيل — Platform'),
- loader:({context,params})=>loadDelivery(context.queryClient,'company',true,params.id,context.deliveryActorId),
+ head:()=>deliveryHead('Delivery company details / تفاصيل مؤسسة التوصيل — Platform'),
+ loader:({context,params})=>loadDelivery(context.queryClient,'company',true,context.deliveryActorId,params.id),
  pendingComponent:DeliveryLoading, errorComponent:DeliveryFailure,
  component:Page,
 });

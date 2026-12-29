@@ -50,7 +50,8 @@ export function JourneySection() {
     const element = root.current;
     if (!element) return;
     if (!('IntersectionObserver' in window)) {setInView(true);return}
-    const observer = new IntersectionObserver(([entry]) => setInView(!!entry && entry.isIntersecting && entry.intersectionRatio >= 0.25), {threshold:[0,0.25]});
+    // Several changes can arrive in one call, oldest first: only the latest says where the section is now.
+    const observer = new IntersectionObserver(entries => {const entry = entries[entries.length - 1]; setInView(!!entry && entry.isIntersecting && entry.intersectionRatio >= 0.25)}, {threshold:[0,0.25]});
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -71,12 +72,12 @@ export function JourneySection() {
   };
 
   return <section id="stories" ref={root} className="rezqna-journey wrap" aria-labelledby={titleId} data-playing={animate} data-reduced-motion={reducedMotion}>
-    <div className="rj-brand-row"><div className="rj-logo"><img src="/images/rezqna-logo.svg" alt={language === 'ar' ? 'رزقنا' : 'Rezqna'} width={104} height={70} loading="lazy"/></div>
+    <div className="rj-brand-row">
       {reducedMotion ? <span className="rj-play rj-motion-note">{t('الحركة مخفّضة حسب إعدادات جهازك')}</span> : <button type="button" className="rj-play" aria-pressed={playing} onClick={() => setPlaying(value => !value)}>
         <svg viewBox="0 0 20 20" aria-hidden="true">{playing ? <g><rect x="5" y="4" width="3" height="12" rx="1"/><rect x="12" y="4" width="3" height="12" rx="1"/></g> : <path d="M5 3l12 7-12 7Z"/>}</svg><span className="rj-play-label">{t(playing ? 'إيقاف الحركة' : 'تشغيل الحركة')}</span>
       </button>}
     </div>
-    <header><p className="rj-eyebrow">{t('حكايتك تبدأ من هنا')}</p><h2 id={titleId}>{t('من صنعة بيتك…')}<br/><em>{t('إلى بيوت الإمارات.')}</em></h2><p className="rj-subtitle">{t('خمس خطوات تجمع أصحاب الصنعة بمن يقدّرها. رحلة واضحة، وتفاصيل تصنع الفرق.')}</p></header>
+    <header><h2 id={titleId}>{t('من صنعة بيتك…')}<br/><em>{t('إلى بيوت الإمارات.')}</em></h2><p className="rj-subtitle">{t('خمس خطوات تجمع أصحاب الصنعة بمن يقدّرها. رحلة واضحة، وتفاصيل تصنع الفرق.')}</p></header>
     <div className="rj-layout">
       <div className="rj-steps" role="group" aria-label={t('خطوات رحلة المشروع')}>
         <div className="rj-rail" aria-hidden="true"><div className="rj-rail-fill" style={narrow ? {width:`${selected / (steps.length - 1) * 100}%`} : {height:`${selected / (steps.length - 1) * 100}%`}}/></div>

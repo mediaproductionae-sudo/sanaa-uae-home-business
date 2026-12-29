@@ -13,9 +13,15 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as DeliveryPreviewRouteImport } from './routes/delivery/preview'
+import { Route as AuthenticatedCheckoutIndexRouteImport } from './routes/_authenticated/checkout.index'
+import { Route as AuthenticatedCheckoutReturnRouteImport } from './routes/_authenticated/checkout.return'
 import { Route as AuthenticatedDeliveryDashboardRouteImport } from './routes/_authenticated/delivery/dashboard'
 import { Route as AuthenticatedDeliveryShipmentsIndexRouteImport } from './routes/_authenticated/delivery/shipments/index'
 import { Route as AuthenticatedDeliveryShipmentsIdRouteImport } from './routes/_authenticated/delivery/shipments/$id'
+import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as AuthenticatedAdminDeliveryCompaniesIndexRouteImport } from './routes/_authenticated/admin/delivery/companies/index'
 import { Route as AuthenticatedAdminDeliveryCompaniesIdRouteImport } from './routes/_authenticated/admin/delivery/companies/$id'
 import { Route as AuthenticatedAdminDeliveryOrdersIndexRouteImport } from './routes/_authenticated/admin/delivery/orders/index'
@@ -42,6 +48,33 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeliveryPreviewRoute = DeliveryPreviewRouteImport.update({
+  id: '/delivery/preview',
+  path: '/delivery/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedCheckoutIndexRoute =
+  AuthenticatedCheckoutIndexRouteImport.update({
+    id: '/checkout/',
+    path: '/checkout/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCheckoutReturnRoute =
+  AuthenticatedCheckoutReturnRouteImport.update({
+    id: '/checkout/return',
+    path: '/checkout/return',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDeliveryDashboardRoute =
   AuthenticatedDeliveryDashboardRouteImport.update({
     id: '/delivery/dashboard',
@@ -59,6 +92,12 @@ const AuthenticatedDeliveryShipmentsIdRoute =
     id: '/delivery/shipments/$id',
     path: '/delivery/shipments/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ApiPublicPaymentsWebhookRoute =
+  ApiPublicPaymentsWebhookRouteImport.update({
+    id: '/api/public/payments/webhook',
+    path: '/api/public/payments/webhook',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const AuthenticatedAdminDeliveryCompaniesIndexRoute =
   AuthenticatedAdminDeliveryCompaniesIndexRouteImport.update({
@@ -101,8 +140,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/auth': typeof AuthRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/delivery/preview': typeof DeliveryPreviewRoute
+  '/checkout/return': typeof AuthenticatedCheckoutReturnRoute
   '/delivery/dashboard': typeof AuthenticatedDeliveryDashboardRoute
+  '/checkout/': typeof AuthenticatedCheckoutIndexRoute
   '/delivery/shipments/$id': typeof AuthenticatedDeliveryShipmentsIdRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/delivery/shipments/': typeof AuthenticatedDeliveryShipmentsIndexRoute
   '/admin/delivery/companies/$id': typeof AuthenticatedAdminDeliveryCompaniesIdRoute
   '/admin/delivery/orders/$id': typeof AuthenticatedAdminDeliveryOrdersIdRoute
@@ -115,8 +160,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/auth': typeof AuthRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/delivery/preview': typeof DeliveryPreviewRoute
+  '/checkout/return': typeof AuthenticatedCheckoutReturnRoute
   '/delivery/dashboard': typeof AuthenticatedDeliveryDashboardRoute
+  '/checkout': typeof AuthenticatedCheckoutIndexRoute
   '/delivery/shipments/$id': typeof AuthenticatedDeliveryShipmentsIdRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/delivery/shipments': typeof AuthenticatedDeliveryShipmentsIndexRoute
   '/admin/delivery/companies/$id': typeof AuthenticatedAdminDeliveryCompaniesIdRoute
   '/admin/delivery/orders/$id': typeof AuthenticatedAdminDeliveryOrdersIdRoute
@@ -131,8 +182,14 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/$': typeof SplatRoute
   '/auth': typeof AuthRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/delivery/preview': typeof DeliveryPreviewRoute
+  '/_authenticated/checkout/return': typeof AuthenticatedCheckoutReturnRoute
   '/_authenticated/delivery/dashboard': typeof AuthenticatedDeliveryDashboardRoute
+  '/_authenticated/checkout/': typeof AuthenticatedCheckoutIndexRoute
   '/_authenticated/delivery/shipments/$id': typeof AuthenticatedDeliveryShipmentsIdRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/_authenticated/delivery/shipments/': typeof AuthenticatedDeliveryShipmentsIndexRoute
   '/_authenticated/admin/delivery/companies/$id': typeof AuthenticatedAdminDeliveryCompaniesIdRoute
   '/_authenticated/admin/delivery/orders/$id': typeof AuthenticatedAdminDeliveryOrdersIdRoute
@@ -147,8 +204,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/auth'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/delivery/preview'
+    | '/checkout/return'
     | '/delivery/dashboard'
+    | '/checkout/'
     | '/delivery/shipments/$id'
+    | '/api/public/payments/webhook'
     | '/delivery/shipments/'
     | '/admin/delivery/companies/$id'
     | '/admin/delivery/orders/$id'
@@ -161,8 +224,14 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/auth'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/delivery/preview'
+    | '/checkout/return'
     | '/delivery/dashboard'
+    | '/checkout'
     | '/delivery/shipments/$id'
+    | '/api/public/payments/webhook'
     | '/delivery/shipments'
     | '/admin/delivery/companies/$id'
     | '/admin/delivery/orders/$id'
@@ -176,8 +245,14 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/$'
     | '/auth'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/delivery/preview'
+    | '/_authenticated/checkout/return'
     | '/_authenticated/delivery/dashboard'
+    | '/_authenticated/checkout/'
     | '/_authenticated/delivery/shipments/$id'
+    | '/api/public/payments/webhook'
     | '/_authenticated/delivery/shipments/'
     | '/_authenticated/admin/delivery/companies/$id'
     | '/_authenticated/admin/delivery/orders/$id'
@@ -192,6 +267,10 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   SplatRoute: typeof SplatRoute
   AuthRoute: typeof AuthRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  DeliveryPreviewRoute: typeof DeliveryPreviewRoute
+  ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -224,6 +303,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delivery/preview': {
+      id: '/delivery/preview'
+      path: '/delivery/preview'
+      fullPath: '/delivery/preview'
+      preLoaderRoute: typeof DeliveryPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/checkout/': {
+      id: '/_authenticated/checkout/'
+      path: '/checkout'
+      fullPath: '/checkout/'
+      preLoaderRoute: typeof AuthenticatedCheckoutIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/checkout/return': {
+      id: '/_authenticated/checkout/return'
+      path: '/checkout/return'
+      fullPath: '/checkout/return'
+      preLoaderRoute: typeof AuthenticatedCheckoutReturnRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/delivery/dashboard': {
       id: '/_authenticated/delivery/dashboard'
       path: '/delivery/dashboard'
@@ -244,6 +358,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/delivery/shipments/$id'
       preLoaderRoute: typeof AuthenticatedDeliveryShipmentsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/payments/webhook': {
+      id: '/api/public/payments/webhook'
+      path: '/api/public/payments/webhook'
+      fullPath: '/api/public/payments/webhook'
+      preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/delivery/companies/': {
       id: '/_authenticated/admin/delivery/companies/'
@@ -291,7 +412,9 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCheckoutReturnRoute: typeof AuthenticatedCheckoutReturnRoute
   AuthenticatedDeliveryDashboardRoute: typeof AuthenticatedDeliveryDashboardRoute
+  AuthenticatedCheckoutIndexRoute: typeof AuthenticatedCheckoutIndexRoute
   AuthenticatedDeliveryShipmentsIdRoute: typeof AuthenticatedDeliveryShipmentsIdRoute
   AuthenticatedDeliveryShipmentsIndexRoute: typeof AuthenticatedDeliveryShipmentsIndexRoute
   AuthenticatedAdminDeliveryCompaniesIdRoute: typeof AuthenticatedAdminDeliveryCompaniesIdRoute
@@ -303,7 +426,9 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCheckoutReturnRoute: AuthenticatedCheckoutReturnRoute,
   AuthenticatedDeliveryDashboardRoute: AuthenticatedDeliveryDashboardRoute,
+  AuthenticatedCheckoutIndexRoute: AuthenticatedCheckoutIndexRoute,
   AuthenticatedDeliveryShipmentsIdRoute: AuthenticatedDeliveryShipmentsIdRoute,
   AuthenticatedDeliveryShipmentsIndexRoute:
     AuthenticatedDeliveryShipmentsIndexRoute,
@@ -329,6 +454,10 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   SplatRoute: SplatRoute,
   AuthRoute: AuthRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  DeliveryPreviewRoute: DeliveryPreviewRoute,
+  ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

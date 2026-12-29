@@ -1,24 +1,22 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { validateAttachment, type ProfileDraft } from './schema';
-// New RPCs are supplied in docs/sql for review by the managed database owner.
+// Applied owner-scoped RPCs; the generated client carries the current account JWT.
 // The caller's JWT and the server RPC enforce ownership; no privileged key.
-const db=supabase as unknown as SupabaseClient;
+const db=supabase;
 export type ProfileRecord={draft:ProfileDraft;email:string;emailConfirmed:boolean;authPhone:string;phoneConfirmed:boolean;registeredAt:string;completedAt:string|null};
 export class ProfileError extends Error {}
 function fail(error:{code?:string;message?:string}|null){
  if(!error)return;
  const code=error.code||'',message=error.message||'';
  if(['PGRST202','42P01','42883'].includes(code))throw new ProfileError('تحتاج المنصة إلى تفعيل إعدادات الملف الشخصي على الخادم.');
- if(/phone_not_verified/.test(message))throw new ProfileError('تحقق من رقم الهاتف قبل إكمال الملف.');
  if(/email_not_verified/.test(message))throw new ProfileError('أكّد بريدك الإلكتروني أولاً.');
  if(/seller_required|not_active/.test(message))throw new ProfileError('يلزم حساب بائع نشط للوصول إلى هذه البيانات.');
- if(/invalid_profile|invalid_bank|invalid_document/.test(message))throw new ProfileError('راجع الحقول والمرفقات قبل الحفظ.');
+ if(/avatar_changed/.test(message))throw new ProfileError('تغيرت الصورة في جلسة أخرى. حدّث الصفحة قبل الحذف.');
+ if(/invalid_profile|invalid_bank|invalid_document|avatar_removed/.test(message))throw new ProfileError('راجع الحقول والمرفقات قبل الحفظ.');
  throw new ProfileError('تعذّر تنفيذ العملية. حاول مرة أخرى.');
 }
-export async function loadProfile():Promise<ProfileRecord>{const {data,error}=await db.rpc('sanaa_seller_personal_get');fail(error);if(!data?.draft)throw new ProfileError('تعذّر تحميل الملف الشخصي.');return data as ProfileRecord;}
-export async function saveProfile(draft:ProfileDraft,complete:boolean):Promise<ProfileRecord>{const {data,error}=await db.rpc('sanaa_seller_personal_save',{payload:draft,complete_profile:complete});fail(error);return data as ProfileRecord;}
-export {sendPhoneOtp,verifyPhoneOtp} from '@/account/phone-verification';
+export async function loadProfile():Promise<ProfileRecord>{const {data,error}=await db.rpc('sanaa_seller_personal_get');fail(error);if(!data||typeof data!=='object'||Array.isArray(data)||!('draft' in data))throw new ProfileError('تعذّر تحميل الملف الشخصي.');return data as unknown as ProfileRecord;}
+export async function saveProfile(draft:ProfileDraft,complete:boolean):Promise<ProfileRecord>{const {data,error}=await db.rpc('sanaa_seller_personal_save',{payload:draft,complete_profile:complete});fail(error);return data as unknown as ProfileRecord;}
 export async function uploadProfileFile(file:File,kind:'avatar'|'bank'){
  const problem=validateAttachment(file,kind);if(problem)throw new ProfileError(problem);
  const {data,error}=await supabase.auth.getUser();if(error||!data.user)throw new ProfileError('سجّل الدخول أولاً.');
@@ -33,12 +31,16 @@ export async function uploadProfileFile(file:File,kind:'avatar'|'bank'){
 }
 export async function privateFileUrl(path:string){const {data,error}=await supabase.storage.from('seller-profile-private').createSignedUrl(path,60);if(error||!data?.signedUrl)throw new ProfileError('تعذّر فتح المرفق.');return data.signedUrl;}
 
+// Avatar removal: the server unlinks the reference and keeps the object paths queued until Storage deletion is confirmed.
 export type AvatarRemovalState={profile:ProfileRecord;pendingPaths:string[]};
 export async function avatarRemovalState(action:'remove'|'pending'|'ack'='pending',path:string|null=null,expectedPath:string|null=null,cleanedPaths:string[]|null=null):Promise<AvatarRemovalState>{
- const {data,error}=await db.rpc('sanaa_seller_avatar_action',{action,object_path:path,expected_path:expectedPath,cleaned_paths:cleanedPaths});
- if(error?.message?.includes('avatar_changed'))throw new ProfileError('تغيرت الصورة في جلسة أخرى. حدّث الصفحة قبل الحذف.');
- fail(error);if(!data?.profile?.draft||!Array.isArray(data.pendingPaths))throw new ProfileError('تعذّر تأكيد إزالة الصورة الشخصية.');return data as AvatarRemovalState;
+ const {data,error}=await db.rpc('sanaa_seller_avatar_action',{action,...(path?{object_path:path}:{}),...(expectedPath?{expected_path:expectedPath}:{}),...(cleanedPaths?{cleaned_paths:cleanedPaths}:{})});
+ fail(error);
+ const result=data as unknown as Partial<AvatarRemovalState>|null;
+ if(!result?.profile?.draft||!Array.isArray(result.pendingPaths))throw new ProfileError('تعذّر تأكيد إزالة الصورة الشخصية.');
+ return result as AvatarRemovalState;
 }
+// Never reports success on its own: the pending list only shrinks after the server confirms the objects are gone.
 export async function cleanRemovedAvatars(state:AvatarRemovalState):Promise<AvatarRemovalState>{
  if(!state.pendingPaths.length)return state;
  const {error}=await supabase.storage.from('seller-profile-private').remove(state.pendingPaths);if(error)return state;

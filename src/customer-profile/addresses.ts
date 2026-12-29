@@ -10,6 +10,6 @@ const db=supabase as unknown as SupabaseClient;
 export async function addressRequest(action:'list'|'save'|'default'|'delete',id:string|null=null,payload:AddressDraft|null=null,makeDefault=false):Promise<CustomerAddress[]>{
  if(action==='save')payload=addressSchema.parse(payload);
  const {data,error}=await db.rpc('sanaa_customer_addresses',{action,address_id:id,payload,make_default:makeDefault});
- if(error){if(['PGRST202','42883','42P01'].includes(error.code))throw Error('يلزم تفعيل إدارة عناوين التوصيل على الخادم.');if(error.message.includes('address_not_found'))throw Error('العنوان غير متاح. حدّث القائمة وحاول مجدداً.');if(error.message.includes('contact_not_verified'))throw Error('أكمل تأكيد البريد والهاتف أولاً.');throw Error('تعذّر تنفيذ العملية. حاول مرة أخرى.');}
+ if(error){if(['PGRST202','42883','42P01'].includes(error.code))throw Error('يلزم تفعيل إدارة عناوين التوصيل على الخادم.');if(error.message.includes('address_not_found'))throw Error('العنوان غير متاح. حدّث القائمة وحاول مجدداً.');if(error.message.includes('contact_not_verified'))throw Error('أكّد بريدك الإلكتروني أولاً.');throw Error('تعذّر تنفيذ العملية. حاول مرة أخرى.');}
  if(!Array.isArray(data))throw Error('تعذّر تحميل عناوين التوصيل.');return data;
 }

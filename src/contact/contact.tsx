@@ -7,7 +7,7 @@ const EMAIL='support@rezqna.ae';
 const sections=[
  {id:'support',Icon:Headphones,title:'الدعم والطلبات',body:'للاستفسار عن طلبك أو متابعة مشكلة، أرفق رقم الطلب واسم المتجر.',subject:'مساعدة في طلب'},
  {id:'sellers',Icon:Store,title:'الانضمام كبائع',body:'للاستفسار عن إنشاء متجر أو استكمال بيانات مشروعك على رزقنا.',subject:'الانضمام إلى رزقنا'},
- {id:'partners',Icon:Handshake,title:'الشراكات',body:'لشركات التوصيل ومقدمي الخدمات والراغبين في التعاون مع المنصة.',subject:'استفسار شراكة'},
+ {id:'partners',Icon:Handshake,title:'الشراكات',body:'لمؤسسات التوصيل ومقدمي الخدمات والراغبين في التعاون مع المنصة.',subject:'استفسار شراكة'},
  {id:'press',Icon:Newspaper,title:'الصحافة والإعلام',body:'للاستفسارات الإعلامية والتعريف بمنصة رزقنا وأصحاب المشاريع المنزلية.',subject:'استفسار إعلامي'},
 ] as const;
 export function ContactPage(){
